@@ -93,5 +93,5 @@ jobs:
           python-version: "3.12"
       - name: Validate support.json
         run: |
-          pip install "git+https://github.com/tfcollins/datax_sdk_sdr@63a8bec"
+          pip install "git+https://github.com/tfcollins/datax_sdk_sdr@90c3078"
           datax-support check support.json --repo-root .
