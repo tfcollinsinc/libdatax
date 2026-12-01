@@ -1,7 +1,7 @@
 # hw-test.yml on tron, 2026-11-11
 
 This is the first green run of `.github/workflows/hw-test.yml` on `main`:
-[run 43033512607](https://github.com/tfcollins/libdatax/actions/runs/43033512607),
+[run 43033512607](https://github.com/tfcollinsinc/libdatax/actions/runs/43033512607),
 dispatched with `place=tron` and `image=both` at libdatax `d054231`. The lab
 runner (`hw-nemo`) booted tron twice over JTAG, once per boot set pinned in
 `tests/hardware/images.json`, and ran `tests/hardware` against each. The files

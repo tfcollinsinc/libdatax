@@ -1,7 +1,7 @@
 # hw-test.yml on the ADRV9361-Z7035 (lablp), 2026-11-23
 
 This is the first green `kuiper` leg for lablp of `.github/workflows/hw-test.yml`
-on `main`: [run 45099566322](https://github.com/tfcollins/libdatax/actions/runs/45099566322),
+on `main`: [run 45099566322](https://github.com/tfcollinsinc/libdatax/actions/runs/45099566322),
 dispatched with `place=lablp` at libdatax `e303884`. The lab runner (`hw-nemo`)
 used `scripts/hw/kuiper-run.sh` to ask labgrid for part `adrv9361z7035` on
 carrier `adrv1crr-fmc`. The coordinator's board catalog picked the Kuiper image
