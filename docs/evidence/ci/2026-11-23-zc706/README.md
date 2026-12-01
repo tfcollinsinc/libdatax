@@ -1,7 +1,7 @@
 # hw-test.yml on the ADRV9009/ZC706, 2026-11-23
 
 This is the first green `kuiper` leg of `.github/workflows/hw-test.yml` on `main`:
-[run 45097585277](https://github.com/tfcollins/libdatax/actions/runs/45097585277),
+[run 45097585277](https://github.com/tfcollinsinc/libdatax/actions/runs/45097585277),
 dispatched with `place=zc706` at libdatax `c9b81c2`. The lab runner
 (`hw-nemo`) used `scripts/hw/kuiper-run.sh` to ask labgrid for part `adrv9009`
 on carrier `zc706`. The coordinator's board catalog picked the Kuiper image

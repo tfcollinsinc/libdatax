@@ -1,7 +1,7 @@
 # libdatax
 
-[![ci](https://github.com/tfcollins/libdatax/actions/workflows/ci.yml/badge.svg)](https://github.com/tfcollins/libdatax/actions/workflows/ci.yml)
-[![docs-symbols](https://github.com/tfcollins/libdatax/actions/workflows/docs-symbols.yml/badge.svg)](https://github.com/tfcollins/libdatax/actions/workflows/docs-symbols.yml)
+[![ci](https://github.com/tfcollinsinc/libdatax/actions/workflows/ci.yml/badge.svg)](https://github.com/tfcollinsinc/libdatax/actions/workflows/ci.yml)
+[![docs-symbols](https://github.com/tfcollinsinc/libdatax/actions/workflows/docs-symbols.yml/badge.svg)](https://github.com/tfcollinsinc/libdatax/actions/workflows/docs-symbols.yml)
 
 DataX SDR SDK core: a small, timed-SDR C API with Python bindings over
 libiio v1, Tick and vrt49. Specification and roadmap:
