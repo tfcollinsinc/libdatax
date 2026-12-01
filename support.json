@@ -55,11 +55,32 @@
           "note": "libdatax scheduler over Tick: GPIO staircase on exact ticks (completion skew 0), late command dropped unexecuted, trigger low after flush. PL: hopcap SFP image with the Tick PPS selector (XSA 6292e762); hw-test.yml on tron (hopcap-sfp image)",
           "workflow": "hw-test.yml"
         },
+        "timed-capture": {
+          "status": "validated",
+          "tier": 2,
+          "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-01-tron-timed-dma/README.md",
+          "note": "RX and TX start_at on the Tick DMA gates: block 0 timestamp exactly T + (1 + stripped frames), edge capture = T; TX and RX from the same T land at a fixed first-sample offset (+-1 within a boot, base + n x 32 frames across boots, datax_sdk_sdr#41). PL: hopcap timed-dma image (XSA fca16ba7); hw-test.yml on tron (timed-dma image)",
+          "workflow": "hw-test.yml"
+        },
+        "stream-gate": {
+          "status": "validated",
+          "tier": 2,
+          "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-01-tron-timed-dma/README.md",
+          "note": "queue_stream_gate on TX: off at T + 20 ms and on at T + 40 ms, edges at the pinned constant with spread 0 over 3 bursts; RX gating is start_at only (mid-stream RX gating is datax_sdk_sdr#39). PL: hopcap timed-dma image (XSA fca16ba7); hw-test.yml on tron (timed-dma image)",
+          "workflow": "hw-test.yml"
+        },
+        "timestamps": {
+          "status": "validated",
+          "tier": 2,
+          "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-01-tron-timed-dma/README.md",
+          "note": "Fabric capture tag on the RX DMA path: block 0 timestamp_ticks = T + round((1 + strip) x tick_hz / fs), PPS-aligned device time. PL: hopcap timed-dma image (XSA fca16ba7); hw-test.yml on tron (timed-dma image)",
+          "workflow": "hw-test.yml"
+        },
         "fhm-hop": {
           "status": "validated",
           "tier": 2,
           "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-11-11-tron/README.md",
-          "note": "datax timed tunes through Talise FHM on chip A: hop schedule with priming edge, dense hops (1.2x report spacing held), exact PLL readback 2.4-2.5 GHz; chip B returns -ENOTSUP (no trigger wired); no RF settle measurement (REQ-TEST-031). PL: hopcap SFP image with the Tick PPS selector (XSA 6292e762); hw-test.yml on tron (hopcap-sfp image)",
+          "note": "datax timed tunes through Talise FHM on chip A: hop schedule with priming edge, dense hops (1.2x report spacing held), exact PLL readback 2.4-2.5 GHz; chip B: -ENOTSUP on hopcap-sfp (no trigger wired), timed tunes with PLL readback on timed-dma (2026-12-01 evidence); no RF settle measurement (REQ-TEST-031). PL: hopcap SFP image with the Tick PPS selector (XSA 6292e762); hw-test.yml on tron (hopcap-sfp image)",
           "workflow": "hw-test.yml"
         },
         "sdk-timed": {

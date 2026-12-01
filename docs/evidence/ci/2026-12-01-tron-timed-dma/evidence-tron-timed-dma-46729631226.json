@@ -1,0 +1,1875 @@
+{
+  "datax_module": "python/datax/__init__.py",
+  "iio_context": {
+    "attributes": {
+      "hdl_system_id": "[adrv9009zu11eg_vrt49] on [corundum] git branch [master] git [6789ecb040425ab493cd2938e70ac274c2378aab] clean [2026-11-24 13:15:24] UTC",
+      "hw_carrier": "Analog Devices ADRV9009-ZU11EG Rev.A",
+      "ip,ip-addr": "<ip>",
+      "local,kernel": "6.1.70-g2e8908932dfd-dirty",
+      "unique_id": "<redacted>",
+      "uri": "ip:host"
+    },
+    "description": "Linux host 6.1.70-g2e8908932dfd-dirty #4 SMP Tue Nov 24 09:42:50 EST 2026 aarch64 <ip>",
+    "version": "0.26-5e1e9cb"
+  },
+  "image": "timed-dma",
+  "image_hashes": "xsa=fca16ba7e70fc0a284292537ce2b995b87b0aa4fd371c57e49e884e2140fe7ca Image=69c3a381e6bf924ce4864abb800abe4bf8f66f90437719f7d4ea8ee922718aa7 dtb=2d42cb5fb8627e4eb882f9c80aebc334519b57802adb407c3b947b73924278f8",
+  "libdatax_commit": "59922ea0d65cc1c1c611038bb3306ca9ee64c5d8",
+  "libdatax_library": "build/libdatax.so.0.1.0",
+  "libdatax_version": "0.1",
+  "libiio_pin": "6534f14215f4738cec224bf50f13f475fe5264a6",
+  "pps_source": "internal",
+  "tests": {
+    "test_caps_row": {
+      "caps": [
+        "fhm_hop",
+        "mcs",
+        "rx_arm",
+        "stream_gate",
+        "timed_commands",
+        "timestamps",
+        "tx_arm"
+      ]
+    },
+    "test_chip_b_lo_unmoved_by_fhm_enable": {
+      "after_stage": {
+        "adrv9009-phy": {
+          "fhm_enable": 1,
+          "lo_hz": 2460000000,
+          "pll_hz": 2460000000
+        },
+        "adrv9009-phy-b": {
+          "fhm_enable": 1,
+          "lo_hz": 2430000000,
+          "pll_hz": 2430000000
+        }
+      },
+      "before": {
+        "adrv9009-phy": {
+          "fhm_enable": 1,
+          "lo_hz": 2460000000
+        },
+        "adrv9009-phy-b": {
+          "fhm_enable": 0,
+          "lo_hz": 2400000000
+        }
+      },
+      "fhm_enable_found": {
+        "adrv9009-phy": 1,
+        "adrv9009-phy-b": 1
+      },
+      "parked_b": 2430000000,
+      "restored_b": {
+        "fhm_enable": 1,
+        "lo_hz": 2400000000
+      }
+    },
+    "test_chip_b_timed_tune": {
+      "chip_a_pll": {
+        "after": 2460000000,
+        "before": 2460000000
+      },
+      "tick_counters": {
+        "late_count": 192,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 1
+      },
+      "tunes": [
+        {
+          "detail": "",
+          "executed": 4388411535,
+          "got": 2420000000,
+          "requested": 4388411535,
+          "seq": 764316680,
+          "status": "OK",
+          "want": 2420000000
+        },
+        {
+          "detail": "",
+          "executed": 4412987535,
+          "got": 2440000000,
+          "requested": 4412987535,
+          "seq": 764316682,
+          "status": "OK",
+          "want": 2440000000
+        },
+        {
+          "detail": "",
+          "executed": 4437563535,
+          "got": 2460000000,
+          "requested": 4437563535,
+          "seq": 764316684,
+          "status": "OK",
+          "want": 2460000000
+        },
+        {
+          "detail": "",
+          "executed": 4462139535,
+          "got": 2480000000,
+          "requested": 4462139535,
+          "seq": 764316686,
+          "status": "OK",
+          "want": 2480000000
+        }
+      ]
+    },
+    "test_dense_hops_library_readback_each_edge": {
+      "all_on_time": true,
+      "all_seqs_reported": true,
+      "completions": [
+        {
+          "detail": "",
+          "executed": 9421409897,
+          "requested": 9421409897,
+          "seq": 764316432,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9423167081,
+          "requested": 9423167081,
+          "seq": 764316434,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9424924265,
+          "requested": 9424924265,
+          "seq": 764316436,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9426681449,
+          "requested": 9426681449,
+          "seq": 764316438,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9428438633,
+          "requested": 9428438633,
+          "seq": 764316440,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9430195817,
+          "requested": 9430195817,
+          "seq": 764316442,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9431953001,
+          "requested": 9431953001,
+          "seq": 764316444,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9433710185,
+          "requested": 9433710185,
+          "seq": 764316446,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9435467369,
+          "requested": 9435467369,
+          "seq": 764316448,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9437224553,
+          "requested": 9437224553,
+          "seq": 764316450,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9438981737,
+          "requested": 9438981737,
+          "seq": 764316452,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9440738921,
+          "requested": 9440738921,
+          "seq": 764316454,
+          "skew_ticks": 0,
+          "status": "OK"
+        }
+      ],
+      "final_pll_hz": 2480000000,
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 502,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 7143,
+        "tick_hz": 122880000
+      },
+      "pulse_us_derived": 7150,
+      "report_spacing_us": 7143,
+      "reported": 12,
+      "spacing_us": 14300,
+      "tick_counters_after": {
+        "late_count": 62,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_before": {
+        "late_count": 59,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tunes": 12,
+      "want_final_hz": 2480000000
+    },
+    "test_dense_hops_x1_2_measurement": {
+      "all_on_time": true,
+      "all_seqs_reported": true,
+      "completions": [
+        {
+          "detail": "",
+          "executed": 9543941840,
+          "requested": 9543941840,
+          "seq": 764316461,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9544802000,
+          "requested": 9544802000,
+          "seq": 764316463,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9545662160,
+          "requested": 9545662160,
+          "seq": 764316465,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9546522320,
+          "requested": 9546522320,
+          "seq": 764316467,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9547382480,
+          "requested": 9547382480,
+          "seq": 764316469,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9548242640,
+          "requested": 9548242640,
+          "seq": 764316471,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9549102800,
+          "requested": 9549102800,
+          "seq": 764316473,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9549962960,
+          "requested": 9549962960,
+          "seq": 764316475,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9550823120,
+          "requested": 9550823120,
+          "seq": 764316477,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9551683280,
+          "requested": 9551683280,
+          "seq": 764316479,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9552543440,
+          "requested": 9552543440,
+          "seq": 764316481,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 9553403600,
+          "requested": 9553403600,
+          "seq": 764316483,
+          "skew_ticks": 0,
+          "status": "OK"
+        }
+      ],
+      "final_pll_hz": 2480000000,
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 474,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 5770,
+        "tick_hz": 122880000
+      },
+      "outcome": "held",
+      "pulse_us_derived": 3500,
+      "report_spacing_us": 5770,
+      "reported": 12,
+      "spacing_us": 7000,
+      "tick_counters_after": {
+        "late_count": 65,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_before": {
+        "late_count": 62,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tunes": 12,
+      "want_final_hz": 2480000000
+    },
+    "test_digital_loopback[ch0]": {
+      "evm_db": -300.0,
+      "gain": [
+        1.0,
+        0.0
+      ],
+      "lag": 552,
+      "loopback_transform": "iq_exchange_no_shift",
+      "mismatches_vs_expected": 0
+    },
+    "test_digital_loopback[ch1]": {
+      "evm_db": -300.0,
+      "gain": [
+        1.0,
+        0.0
+      ],
+      "lag": 990,
+      "loopback_transform": "iq_exchange_no_shift",
+      "mismatches_vs_expected": 0
+    },
+    "test_digital_loopback[ch2]": {
+      "evm_db": -300.0,
+      "gain": [
+        1.0,
+        0.0
+      ],
+      "lag": 252,
+      "loopback_transform": "iq_exchange_no_shift",
+      "mismatches_vs_expected": 0
+    },
+    "test_digital_loopback[ch3]": {
+      "evm_db": -300.0,
+      "gain": [
+        1.0,
+        0.0
+      ],
+      "lag": 165,
+      "loopback_transform": "iq_exchange_no_shift",
+      "mismatches_vs_expected": 0
+    },
+    "test_family_and_channels": {
+      "channels": 4,
+      "device": "adrv9009",
+      "family": "adrv9009"
+    },
+    "test_fhm_enable_readback": {
+      "fhm_enable_after_stage": 1,
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 441,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 7104,
+        "tick_hz": 122880000
+      },
+      "tick_counters_after": {
+        "late_count": 71,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_before": {
+        "late_count": 68,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      }
+    },
+    "test_gated_burst": {
+      "attempts": [
+        {
+          "lead_ms": 500,
+          "result": "ok"
+        },
+        {
+          "lead_ms": 500,
+          "result": "ok"
+        },
+        {
+          "lead_ms": 500,
+          "result": "ok"
+        }
+      ],
+      "off_residual_spread": 0,
+      "on_residual_spread": 0,
+      "reference_first": 109,
+      "residuals": [
+        {
+          "first": 0,
+          "off": 0,
+          "on": 0,
+          "spacing": 0
+        },
+        {
+          "first": 0,
+          "off": 0,
+          "on": 0,
+          "spacing": 0
+        },
+        {
+          "first": 0,
+          "off": 0,
+          "on": 0,
+          "spacing": 0
+        }
+      ],
+      "ring_coverage_s": 0.0512,
+      "runs": [
+        {
+          "T": 1881304181,
+          "anchor": {
+            "edge_capture": {
+              "command_id": 3,
+              "count": 47,
+              "overrun": 1,
+              "target_id": 513,
+              "ticks": 1886219381,
+              "valid": 1
+            },
+            "source": "block0_tag",
+            "ticks": 1881304181
+          },
+          "audible_runs": [
+            [
+              109,
+              4915299
+            ],
+            [
+              9830499,
+              12582904
+            ]
+          ],
+          "blocks": [
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145720,
+              "last_frame": [
+                -1440,
+                7869
+              ],
+              "start": 0,
+              "timestamp_ticks": 1881304186,
+              "valid_samples": 3145720
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                -1428,
+                7871
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                0,
+                0
+              ],
+              "start": 3145720,
+              "timestamp_ticks": 1882877046,
+              "valid_samples": 3145728
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                0,
+                0
+              ],
+              "start": 6291448,
+              "timestamp_ticks": 1884449910,
+              "valid_samples": 3145728
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                -1440,
+                7869
+              ],
+              "start": 9437176,
+              "timestamp_ticks": 1886022774,
+              "valid_samples": 3145728
+            }
+          ],
+          "completions": [
+            {
+              "detail": "",
+              "executed": 1883761781,
+              "requested": 1883761781,
+              "seq": 764316644,
+              "skew_ticks": 0,
+              "status": "OK"
+            },
+            {
+              "detail": "",
+              "executed": 1886219381,
+              "requested": 1886219381,
+              "seq": 764316645,
+              "skew_ticks": 0,
+              "status": "OK"
+            }
+          ],
+          "contiguity": {
+            "block_lags": [
+              109,
+              109,
+              null,
+              null
+            ],
+            "first_mismatches": [],
+            "kept_frames": 7667589,
+            "lag": 109,
+            "lag_minus_first": 0,
+            "mismatches": 0,
+            "mismatches_per_block": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "muted_nonzero": 0,
+            "stretch_lags": {
+              "after_on": 109,
+              "before_off": 109
+            }
+          },
+          "edge_times": {
+            "first_minus_T_ticks": 59,
+            "off_minus_cmd_ticks": 54,
+            "on_minus_cmd_ticks": 54
+          },
+          "edges": {
+            "edge_offset_frames": -7,
+            "first": 109,
+            "off": 4915299,
+            "on": 9830499,
+            "raw_residuals": {
+              "off": -7,
+              "on": -7
+            },
+            "residuals": {
+              "first": 0,
+              "off": 0,
+              "on": 0,
+              "spacing": 0
+            },
+            "start_mute_reads_assumed": 3,
+            "start_mute_reads_measured": {
+              "off": 10,
+              "on": 10
+            },
+            "want_off": 4915299,
+            "want_on": 9830499
+          },
+          "frames": 12582904,
+          "lib_vs_derived": [
+            {
+              "block": 0,
+              "derived": 1881304186,
+              "lib": 1881304186
+            },
+            {
+              "block": 1,
+              "derived": 1882877046,
+              "lib": 1882877046
+            },
+            {
+              "block": 2,
+              "derived": 1884449910,
+              "lib": 1884449910
+            },
+            {
+              "block": 3,
+              "derived": 1886022774,
+              "lib": 1886022774
+            }
+          ],
+          "start_at_cost": {
+            "rx_start_at_s": 0.014156674966216087,
+            "tx_start_at_s": 0.0046646869741380215
+          },
+          "stream_stats": {
+            "blocks_done": 4,
+            "enabled": true,
+            "overflow_detect": true,
+            "overflows": 0,
+            "status_polls": 5,
+            "tag_errors": 0,
+            "underflows": 0
+          },
+          "t_off": 1883761781,
+          "t_on": 1886219381
+        },
+        {
+          "T": 2621711229,
+          "anchor": {
+            "edge_capture": {
+              "command_id": 3,
+              "count": 52,
+              "overrun": 1,
+              "target_id": 513,
+              "ticks": 2626626429,
+              "valid": 1
+            },
+            "source": "block0_tag",
+            "ticks": 2621711229
+          },
+          "audible_runs": [
+            [
+              109,
+              4915299
+            ],
+            [
+              9830499,
+              12582904
+            ]
+          ],
+          "blocks": [
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145720,
+              "last_frame": [
+                -1440,
+                7869
+              ],
+              "start": 0,
+              "timestamp_ticks": 2621711234,
+              "valid_samples": 3145720
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                -1428,
+                7871
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                0,
+                0
+              ],
+              "start": 3145720,
+              "timestamp_ticks": 2623284094,
+              "valid_samples": 3145728
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                0,
+                0
+              ],
+              "start": 6291448,
+              "timestamp_ticks": 2624856958,
+              "valid_samples": 3145728
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                -1440,
+                7869
+              ],
+              "start": 9437176,
+              "timestamp_ticks": 2626429822,
+              "valid_samples": 3145728
+            }
+          ],
+          "completions": [
+            {
+              "detail": "",
+              "executed": 2624168829,
+              "requested": 2624168829,
+              "seq": 764316656,
+              "skew_ticks": 0,
+              "status": "OK"
+            },
+            {
+              "detail": "",
+              "executed": 2626626429,
+              "requested": 2626626429,
+              "seq": 764316657,
+              "skew_ticks": 0,
+              "status": "OK"
+            }
+          ],
+          "contiguity": {
+            "block_lags": [
+              109,
+              109,
+              null,
+              null
+            ],
+            "first_mismatches": [],
+            "kept_frames": 7667589,
+            "lag": 109,
+            "lag_minus_first": 0,
+            "mismatches": 0,
+            "mismatches_per_block": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "muted_nonzero": 0,
+            "stretch_lags": {
+              "after_on": 109,
+              "before_off": 109
+            }
+          },
+          "edge_times": {
+            "first_minus_T_ticks": 59,
+            "off_minus_cmd_ticks": 54,
+            "on_minus_cmd_ticks": 54
+          },
+          "edges": {
+            "edge_offset_frames": -7,
+            "first": 109,
+            "off": 4915299,
+            "on": 9830499,
+            "raw_residuals": {
+              "off": -7,
+              "on": -7
+            },
+            "residuals": {
+              "first": 0,
+              "off": 0,
+              "on": 0,
+              "spacing": 0
+            },
+            "start_mute_reads_assumed": 3,
+            "start_mute_reads_measured": {
+              "off": 10,
+              "on": 10
+            },
+            "want_off": 4915299,
+            "want_on": 9830499
+          },
+          "frames": 12582904,
+          "lib_vs_derived": [
+            {
+              "block": 0,
+              "derived": 2621711234,
+              "lib": 2621711234
+            },
+            {
+              "block": 1,
+              "derived": 2623284094,
+              "lib": 2623284094
+            },
+            {
+              "block": 2,
+              "derived": 2624856958,
+              "lib": 2624856958
+            },
+            {
+              "block": 3,
+              "derived": 2626429822,
+              "lib": 2626429822
+            }
+          ],
+          "start_at_cost": {
+            "rx_start_at_s": 0.014885109849274158,
+            "tx_start_at_s": 0.005171081982553005
+          },
+          "stream_stats": {
+            "blocks_done": 4,
+            "enabled": true,
+            "overflow_detect": true,
+            "overflows": 0,
+            "status_polls": 5,
+            "tag_errors": 0,
+            "underflows": 0
+          },
+          "t_off": 2624168829,
+          "t_on": 2626626429
+        },
+        {
+          "T": 3370055064,
+          "anchor": {
+            "edge_capture": {
+              "command_id": 3,
+              "count": 57,
+              "overrun": 1,
+              "target_id": 513,
+              "ticks": 3374970264,
+              "valid": 1
+            },
+            "source": "block0_tag",
+            "ticks": 3370055064
+          },
+          "audible_runs": [
+            [
+              109,
+              4915299
+            ],
+            [
+              9830499,
+              12582904
+            ]
+          ],
+          "blocks": [
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145720,
+              "last_frame": [
+                -1440,
+                7869
+              ],
+              "start": 0,
+              "timestamp_ticks": 3370055069,
+              "valid_samples": 3145720
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                -1428,
+                7871
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                0,
+                0
+              ],
+              "start": 3145720,
+              "timestamp_ticks": 3371627929,
+              "valid_samples": 3145728
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                0,
+                0
+              ],
+              "start": 6291448,
+              "timestamp_ticks": 3373200793,
+              "valid_samples": 3145728
+            },
+            {
+              "discontinuous": false,
+              "first_frame": [
+                0,
+                0
+              ],
+              "frames": 3145728,
+              "last_frame": [
+                -1440,
+                7869
+              ],
+              "start": 9437176,
+              "timestamp_ticks": 3374773657,
+              "valid_samples": 3145728
+            }
+          ],
+          "completions": [
+            {
+              "detail": "",
+              "executed": 3372512664,
+              "requested": 3372512664,
+              "seq": 764316668,
+              "skew_ticks": 0,
+              "status": "OK"
+            },
+            {
+              "detail": "",
+              "executed": 3374970264,
+              "requested": 3374970264,
+              "seq": 764316669,
+              "skew_ticks": 0,
+              "status": "OK"
+            }
+          ],
+          "contiguity": {
+            "block_lags": [
+              109,
+              109,
+              null,
+              null
+            ],
+            "first_mismatches": [],
+            "kept_frames": 7667589,
+            "lag": 109,
+            "lag_minus_first": 0,
+            "mismatches": 0,
+            "mismatches_per_block": [
+              0,
+              0,
+              0,
+              0
+            ],
+            "muted_nonzero": 0,
+            "stretch_lags": {
+              "after_on": 109,
+              "before_off": 109
+            }
+          },
+          "edge_times": {
+            "first_minus_T_ticks": 59,
+            "off_minus_cmd_ticks": 54,
+            "on_minus_cmd_ticks": 54
+          },
+          "edges": {
+            "edge_offset_frames": -7,
+            "first": 109,
+            "off": 4915299,
+            "on": 9830499,
+            "raw_residuals": {
+              "off": -7,
+              "on": -7
+            },
+            "residuals": {
+              "first": 0,
+              "off": 0,
+              "on": 0,
+              "spacing": 0
+            },
+            "start_mute_reads_assumed": 3,
+            "start_mute_reads_measured": {
+              "off": 10,
+              "on": 10
+            },
+            "want_off": 4915299,
+            "want_on": 9830499
+          },
+          "frames": 12582904,
+          "lib_vs_derived": [
+            {
+              "block": 0,
+              "derived": 3370055069,
+              "lib": 3370055069
+            },
+            {
+              "block": 1,
+              "derived": 3371627929,
+              "lib": 3371627929
+            },
+            {
+              "block": 2,
+              "derived": 3373200793,
+              "lib": 3373200793
+            },
+            {
+              "block": 3,
+              "derived": 3374773657,
+              "lib": 3374773657
+            }
+          ],
+          "start_at_cost": {
+            "rx_start_at_s": 0.01629971619695425,
+            "tx_start_at_s": 0.004826521035283804
+          },
+          "stream_stats": {
+            "blocks_done": 4,
+            "enabled": true,
+            "overflow_detect": true,
+            "overflows": 0,
+            "status_polls": 5,
+            "tag_errors": 0,
+            "underflows": 0
+          },
+          "t_off": 3372512664,
+          "t_on": 3374970264
+        }
+      ],
+      "spacing_residual_spread": 0,
+      "tx_buffer_frames": 4096,
+      "tx_gate_edge_offset_frames": -7
+    },
+    "test_hop_schedule": {
+      "tunes": [
+        {
+          "executed": 8800431911,
+          "got": 2420000000,
+          "requested": 8800431911,
+          "seq": 764316378,
+          "status": "OK",
+          "want": 2420000000
+        },
+        {
+          "executed": 8825007911,
+          "got": 2440000000,
+          "requested": 8825007911,
+          "seq": 764316380,
+          "status": "OK",
+          "want": 2440000000
+        },
+        {
+          "executed": 8849583911,
+          "got": 2460000000,
+          "requested": 8849583911,
+          "seq": 764316382,
+          "status": "OK",
+          "want": 2460000000
+        },
+        {
+          "executed": 8874159911,
+          "got": 2480000000,
+          "requested": 8874159911,
+          "seq": 764316384,
+          "status": "OK",
+          "want": 2480000000
+        }
+      ]
+    },
+    "test_late_dropped": {
+      "commit_errors": [],
+      "completion": [
+        {
+          "detail": "seq 764316410: host could not keep the queue fed",
+          "executed": 0,
+          "requested": 9176417032,
+          "seq": 764316410,
+          "skew_ticks": -9176417032,
+          "status": "LATE"
+        }
+      ],
+      "guard_margin_ms": 10,
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 441,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 5347,
+        "tick_hz": 122880000
+      },
+      "margin_over_guard_ms": 12,
+      "past_commit_error": "[errno 62] commit: seq 764316407 at 9173053689 is inside the guard margin (10 ms) of now (9173430126); batch discarded",
+      "pll_hz_after": 2480000000,
+      "tick_counter_note": "late_count/overflow_count may stay flat: a command that is late before the poller feeds it never reaches the Tick",
+      "tick_counters_around": {
+        "after": {
+          "late_count": 55,
+          "overflow_count": 0,
+          "pps_present": 1,
+          "time_aligned": 0
+        },
+        "before": {
+          "late_count": 55,
+          "overflow_count": 0,
+          "pps_present": 1,
+          "time_aligned": 0
+        }
+      }
+    },
+    "test_loopback_alignment": {
+      "criterion": "every run within +-1 sample of the median (two independent gate releases, each fixed +-1 device clock)",
+      "first_minus_lag_median": 0,
+      "first_sample_offset_median": 109,
+      "first_sample_offset_spread": 0,
+      "first_sample_offsets": [
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109
+      ],
+      "fs": 245760000,
+      "lag_spread": 0,
+      "lags": [
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109,
+        109
+      ],
+      "late_runs": [],
+      "loopback_offset_base_frames": 13,
+      "loopback_offset_multiframes": 3,
+      "loopback_offset_quantum_frames": 32,
+      "loopback_offset_residual": 0,
+      "period": 4096,
+      "release_latency_ns": 480.1432291666667,
+      "released_index_median": 118,
+      "runs": [
+        {
+          "T": 119714922,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.003489901777356863,
+          "tx_start_at_s": 0.004579850006848574,
+          "valid_samples": 16376
+        },
+        {
+          "T": 290866849,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.004256304819136858,
+          "tx_start_at_s": 0.004660598933696747,
+          "valid_samples": 16376
+        },
+        {
+          "T": 454466853,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.005497960839420557,
+          "tx_start_at_s": 0.004840790294110775,
+          "valid_samples": 16376
+        },
+        {
+          "T": 614021572,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.004245141986757517,
+          "tx_start_at_s": 0.004969872999936342,
+          "valid_samples": 16376
+        },
+        {
+          "T": 796162966,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.005230602342635393,
+          "tx_start_at_s": 0.005415279883891344,
+          "valid_samples": 16376
+        },
+        {
+          "T": 974503297,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.004331572912633419,
+          "tx_start_at_s": 0.004870248027145863,
+          "valid_samples": 16376
+        },
+        {
+          "T": 1153509463,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.004184755031019449,
+          "tx_start_at_s": 0.004776697140187025,
+          "valid_samples": 16376
+        },
+        {
+          "T": 1335539434,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.004556514788419008,
+          "tx_start_at_s": 0.004786056000739336,
+          "valid_samples": 16376
+        },
+        {
+          "T": 1516044878,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.004796721041202545,
+          "tx_start_at_s": 0.004943850915879011,
+          "valid_samples": 16376
+        },
+        {
+          "T": 1695969018,
+          "discontinuous": false,
+          "edge_mismatches": 0,
+          "first": 109,
+          "first_minus_lag": 0,
+          "lag": 109,
+          "mismatches_after_first": 0,
+          "released_index": 118,
+          "rx_start_at_s": 0.0047061569057404995,
+          "tx_start_at_s": 0.004694788716733456,
+          "valid_samples": 16376
+        }
+      ],
+      "strip_frames": 8,
+      "tick_hz": 122880000,
+      "tx_channels": 4
+    },
+    "test_p3b_caps_and_gate_map": {
+      "caps": [
+        "fhm_hop",
+        "mcs",
+        "rx_arm",
+        "stream_gate",
+        "timed_commands",
+        "timestamps",
+        "tx_arm"
+      ],
+      "capture_tag_header_bytes": 32,
+      "capture_tag_magic": "0x4b434954",
+      "detected": [
+        "fhm_hop",
+        "mcs",
+        "timed_commands"
+      ],
+      "gate_info": "gate-map rx-dma=0 tx-dma=1 rx-mode=2 tx-mode=3 fhm-b=yes tx-start-fullmask-only=yes, rx_arm=yes, tx_arm=yes, stream_gate=yes, timestamps=yes, tag_bytes=32",
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 489,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "tick_hz": 122880000
+      },
+      "stream_gate_map": "rx-dma,tx-dma,rx-mode,tx-mode,fhm-b,tx-start-fullmask-only"
+    },
+    "test_phase_coherent_false": {
+      "caps": [
+        "timed_commands",
+        "rx_arm",
+        "tx_arm",
+        "stream_gate",
+        "timestamps",
+        "fhm_hop",
+        "mcs"
+      ]
+    },
+    "test_phase_sync_attribute_listing": {
+      "phase_named_attributes": {
+        "adrv9009-phy": [
+          "adi,dig-clocks-rf-pll-phase-sync-mode",
+          "calibrate_rx_phase_correction_en"
+        ],
+        "adrv9009-phy-b": [
+          "adi,dig-clocks-rf-pll-phase-sync-mode",
+          "calibrate_rx_phase_correction_en"
+        ]
+      },
+      "phase_or_sync_attributes": {
+        "adrv9009-phy": [
+          "adi,dig-clocks-rf-pll-phase-sync-mode",
+          "adi,fhm-mode-enable-mcs-sync",
+          "adi,jesd204-deframer-a-syncb-out-cmos-drive-level",
+          "adi,jesd204-deframer-a-syncb-out-cmos-slew-rate",
+          "adi,jesd204-deframer-a-syncb-out-lvds-mode",
+          "adi,jesd204-deframer-a-syncb-out-lvds-pn-invert",
+          "adi,jesd204-deframer-a-syncb-out-select",
+          "adi,jesd204-deframer-b-syncb-out-cmos-drive-level",
+          "adi,jesd204-deframer-b-syncb-out-cmos-slew-rate",
+          "adi,jesd204-deframer-b-syncb-out-lvds-mode",
+          "adi,jesd204-deframer-b-syncb-out-lvds-pn-invert",
+          "adi,jesd204-deframer-b-syncb-out-select",
+          "adi,jesd204-framer-a-syncb-in-lvds-mode",
+          "adi,jesd204-framer-a-syncb-in-lvds-pn-invert",
+          "adi,jesd204-framer-a-syncb-in-select",
+          "adi,jesd204-framer-b-syncb-in-lvds-mode",
+          "adi,jesd204-framer-b-syncb-in-lvds-pn-invert",
+          "adi,jesd204-framer-b-syncb-in-select",
+          "adi,rxagc-agc-enable-sync-pulse-for-gain-counter",
+          "calibrate_rx_phase_correction_en",
+          "multichip_sync"
+        ],
+        "adrv9009-phy-b": [
+          "adi,dig-clocks-rf-pll-phase-sync-mode",
+          "adi,fhm-mode-enable-mcs-sync",
+          "adi,jesd204-deframer-a-syncb-out-cmos-drive-level",
+          "adi,jesd204-deframer-a-syncb-out-cmos-slew-rate",
+          "adi,jesd204-deframer-a-syncb-out-lvds-mode",
+          "adi,jesd204-deframer-a-syncb-out-lvds-pn-invert",
+          "adi,jesd204-deframer-a-syncb-out-select",
+          "adi,jesd204-deframer-b-syncb-out-cmos-drive-level",
+          "adi,jesd204-deframer-b-syncb-out-cmos-slew-rate",
+          "adi,jesd204-deframer-b-syncb-out-lvds-mode",
+          "adi,jesd204-deframer-b-syncb-out-lvds-pn-invert",
+          "adi,jesd204-deframer-b-syncb-out-select",
+          "adi,jesd204-framer-a-syncb-in-lvds-mode",
+          "adi,jesd204-framer-a-syncb-in-lvds-pn-invert",
+          "adi,jesd204-framer-a-syncb-in-select",
+          "adi,jesd204-framer-b-syncb-in-lvds-mode",
+          "adi,jesd204-framer-b-syncb-in-lvds-pn-invert",
+          "adi,jesd204-framer-b-syncb-in-select",
+          "adi,rxagc-agc-enable-sync-pulse-for-gain-counter",
+          "calibrate_rx_phase_correction_en",
+          "multichip_sync"
+        ]
+      },
+      "phys_listed": {
+        "adrv9009-phy": {
+          "channels": 25,
+          "debug_attrs": 310,
+          "device_attrs": 19
+        },
+        "adrv9009-phy-b": {
+          "channels": 25,
+          "debug_attrs": 310,
+          "device_attrs": 19
+        }
+      }
+    },
+    "test_pps_alignment": {
+      "align_call_s": 0.8415327910333872,
+      "device_advance_s": 2.0023403076171875,
+      "device_offset_after_align_s": 0.0013785563151041667,
+      "events": [
+        {
+          "detail": "aligned on a fabric PPS edge",
+          "seq": -1,
+          "ticks": 122880060364,
+          "type": "PPS_LOCK_CHANGE"
+        }
+      ],
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 596,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 7662,
+        "tick_hz": 122880000
+      },
+      "pps_present_after": 1,
+      "pps_present_before": 1,
+      "source": "PPS_ALIGNED",
+      "tick_before": {
+        "late_count": 77,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_after": {
+        "late_count": 77,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 1
+      },
+      "tick_counters_before": {
+        "late_count": 77,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "time_aligned": 1,
+      "wall_advance_s": 2.0024465820752084
+    },
+    "test_priming_edge_lands_on_init": {
+      "attempts": [
+        {
+          "attempt": 0,
+          "read_period_ms": 1.351052831689065,
+          "samples": 23,
+          "seen_hz": [
+            2420000000,
+            2450000000,
+            2480000000
+          ]
+        }
+      ]
+    },
+    "test_readback_exact_across_band": {
+      "band_readback": [
+        {
+          "got": 2400000000,
+          "status": "OK",
+          "want": 2400000000
+        },
+        {
+          "got": 2500000000,
+          "status": "OK",
+          "want": 2500000000
+        },
+        {
+          "got": 2450000000,
+          "status": "OK",
+          "want": 2450000000
+        },
+        {
+          "got": 2400000000,
+          "status": "OK",
+          "want": 2400000000
+        },
+        {
+          "got": 2450000000,
+          "status": "OK",
+          "want": 2450000000
+        }
+      ],
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 469,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 7081,
+        "tick_hz": 122880000
+      },
+      "tick_counters_after": {
+        "late_count": 68,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_before": {
+        "late_count": 65,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      }
+    },
+    "test_recv_timeout_recovers": {
+      "first_recv": "data arrived within 1 ms"
+    },
+    "test_reenable_reprimes": {
+      "completion": [
+        {
+          "detail": "",
+          "executed": 10056924079,
+          "requested": 10056924079,
+          "seq": 764316519,
+          "skew_ticks": 0,
+          "status": "OK"
+        }
+      ],
+      "final_pll_hz": 2420000000
+    },
+    "test_run_mcs_verifies": {
+      "fsm_state": "opt_post_running_stage",
+      "phase_coherent_rc": 0,
+      "phase_coherent_reason": "RF PLL phase sync not enabled"
+    },
+    "test_rx_block_nonconstant_per_channel": {
+      "std_by_channel": {
+        "0": 255.82554626464844,
+        "1": 21.855756759643555,
+        "2": 35.695003509521484,
+        "3": 22.269617080688477
+      }
+    },
+    "test_rx_throughput_recorded": {
+      "direct_reg_access": true,
+      "mb_per_s": 52.05663630343482,
+      "rx_device": "axi-adrv9009-rx-hpc",
+      "samples": 130154496,
+      "seconds": 10.000991630833596,
+      "stats": {
+        "blocks_done": 1986,
+        "enabled": false,
+        "overflow_detect": true,
+        "overflows": 97,
+        "status_polls": 98,
+        "tag_errors": 0,
+        "underflows": 0
+      }
+    },
+    "test_staircase": {
+      "completions": [
+        {
+          "detail": "",
+          "executed": 8686085647,
+          "requested": 8686085647,
+          "seq": 764316365,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8687506878,
+          "requested": 8687506878,
+          "seq": 764316366,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8688928109,
+          "requested": 8688928109,
+          "seq": 764316367,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8690349340,
+          "requested": 8690349340,
+          "seq": 764316368,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8691770571,
+          "requested": 8691770571,
+          "seq": 764316369,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8693191802,
+          "requested": 8693191802,
+          "seq": 764316370,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8694613033,
+          "requested": 8694613033,
+          "seq": 764316371,
+          "skew_ticks": 0,
+          "status": "OK"
+        },
+        {
+          "detail": "",
+          "executed": 8696034264,
+          "requested": 8696034264,
+          "seq": 764316372,
+          "skew_ticks": 0,
+          "status": "OK"
+        }
+      ],
+      "edges": 8,
+      "independent_check": "none: no scope on this rig; completion records only",
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 5783,
+        "tick_hz": 122880000
+      },
+      "report_spacing_us": 5783,
+      "spacing_us": 11566,
+      "tick_counters_after": {
+        "late_count": 44,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_before": {
+        "late_count": 44,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      }
+    },
+    "test_timed_capture_block0": {
+      "T": 53286634,
+      "attempts": [
+        {
+          "lead_ms": 200,
+          "result": "ok"
+        }
+      ],
+      "block0_after_T_s": 0.011427962239583334,
+      "discontinuous": false,
+      "edge_capture": {
+        "command_id": 3,
+        "count": 2,
+        "overrun": 1,
+        "target_id": 512,
+        "ticks": 53286634,
+        "valid": 1
+      },
+      "edge_capture_before": {
+        "command_id": 0,
+        "count": 0,
+        "overrun": 0,
+        "target_id": 0,
+        "ticks": 0,
+        "valid": 0
+      },
+      "fs": 245760000,
+      "header_bytes": 32,
+      "offset_bracket": [
+        -54262,
+        32049
+      ],
+      "ring_coverage_s": 0.0002666666666666667,
+      "rx_first_frames": [
+        [
+          -23,
+          -44
+        ],
+        [
+          14,
+          -69
+        ],
+        [
+          66,
+          -4
+        ],
+        [
+          54,
+          39
+        ],
+        [
+          -29,
+          53
+        ],
+        [
+          -67,
+          -10
+        ],
+        [
+          -40,
+          -40
+        ],
+        [
+          37,
+          -51
+        ]
+      ],
+      "start_at_setup_s": 0.0036215954460203648,
+      "stream_stats": {
+        "blocks_done": 1,
+        "enabled": true,
+        "overflow_detect": true,
+        "overflows": 1,
+        "status_polls": 2,
+        "tag_errors": 0,
+        "underflows": 0
+      },
+      "strip_frames": 8,
+      "tick_counters_after": {
+        "late_count": 84,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 1
+      },
+      "tick_counters_before": {
+        "late_count": 80,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 1
+      },
+      "tick_hz": 122880000,
+      "time_source": "PPS_ALIGNED",
+      "timestamp_minus_T_ticks": 5,
+      "timestamp_ticks": 53286639,
+      "timestamp_want": 53286639,
+      "valid_samples": 16376
+    },
+    "test_trigger_low_after_flush": {
+      "first_tune_wait": "[errno 22] wait: seq 764316416 is unknown or already consumed",
+      "flush_attempts": [
+        {
+          "after": 9291572468,
+          "before": 9291075510,
+          "rise": 9290450571,
+          "while_high": true
+        }
+      ],
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 441,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 6639,
+        "tick_hz": 122880000
+      },
+      "tick_counters_after": {
+        "late_count": 59,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tick_counters_before": {
+        "late_count": 55,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 0
+      },
+      "tunes_after_flush": [
+        {
+          "detail": "",
+          "got": 2460000000,
+          "status": "OK",
+          "want": 2460000000
+        },
+        {
+          "detail": "",
+          "got": 2480000000,
+          "status": "OK",
+          "want": 2480000000
+        }
+      ]
+    },
+    "test_tune_after_alignment": {
+      "align": {
+        "after": 216253,
+        "before": 123226546282,
+        "source": "PPS_ALIGNED"
+      },
+      "limits": {
+        "guard_margin_ms": 10,
+        "hop_stage_us": 596,
+        "hop_table_depth": 64,
+        "max_channels": 4,
+        "queue_depth": 16,
+        "report_spacing_us": 6919,
+        "tick_hz": 122880000
+      },
+      "tick_counters_after": {
+        "late_count": 80,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 1
+      },
+      "tick_counters_before": {
+        "late_count": 77,
+        "overflow_count": 0,
+        "pps_present": 1,
+        "time_aligned": 1
+      },
+      "tune_after_alignment": {
+        "completion": [
+          {
+            "detail": "",
+            "executed": 24855753,
+            "requested": 24855753,
+            "seq": 764316530,
+            "skew_ticks": 0,
+            "status": "OK"
+          }
+        ],
+        "pll_hz": 2460000000
+      }
+    },
+    "test_tx_oneshot_drains": {
+      "drain_s": 0.0027068541385233402
+    }
+  },
+  "uri": "ip:host"
+}
