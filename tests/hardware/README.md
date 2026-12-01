@@ -116,6 +116,10 @@ completion records and chip B's PLL readback. Throughput is never asserted.
   The offset is TX release, DAC path, framer loopback and RX together, against
   the RX release, so the median is recorded as the release-latency measurement
   of this image; the RX-only fabric latency cannot be separated here.
+  That latency is fixed per boot but moves by whole JESD multiframes (K = 32
+  frames) between link bring-ups (tron: 109 and 141 on two boots), so the median
+  must also be `loopback_offset_base_frames` + n x `loopback_offset_quantum_frames`
+  (13 and 32 in `images.json`), +-1; n is recorded (datax_sdk_sdr#41 ruling (a)).
 - `test_gated_burst` (c), run 3 times (the gate latencies must be fixed): a
   cyclic tone (one cycle per 4096 frames) on every TX
   channel and one RX channel start at T; the TX gate closes at T + 20 ms and

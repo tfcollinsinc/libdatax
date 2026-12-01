@@ -285,10 +285,20 @@ def _alignment_run(dev, request, family, strip, pattern, lead_ms):
             **cost}
 
 
+def loopback_offset_quantization():
+    """The image's loopback offset base and quantum, in frames (images.json;
+    datax_sdk_sdr#41 ruling (a)): fixed per boot, base + n * quantum across boots."""
+    images = json.loads((Path(__file__).parent / "images.json").read_text())
+    img = images["tron"]["timed-dma"]
+    return int(img["loopback_offset_base_frames"]), int(img["loopback_offset_quantum_frames"])
+
+
 @pytest.mark.needs_tx
 def test_loopback_alignment(dev, hw_ctx, family, request, record):
     """REQ-TEST-023: the first sample of a TX pattern started at T lands at the
-    same RX index (RX started at the same T) in every run, within +-1 sample.
+    same RX index (RX started at the same T) in every run, within +-1 sample,
+    and that index is the image's base + n * 32 frames +-1 (n differs between
+    boots: datax_sdk_sdr#41).
     The offset is TX release -> DAC path -> framer loopback -> RX, measured
     against the RX release; the RX-only fabric latency is not separable here."""
     dev.scheduler                            # before start_at
@@ -334,6 +344,16 @@ def test_loopback_alignment(dev, hw_ctx, family, request, record):
            "gate releases, each fixed +-1 device clock)")
     assert ok, f"first-sample offsets {firsts} not all within +-1 sample of the median {med}"
     assert lok, f"pattern lags {[r['lag'] for r in runs]} not identical within +-1 sample"
+    # Across boots the offset moves by whole JESD multiframes (datax_sdk_sdr#41 ruling (a)).
+    base, quantum = loopback_offset_quantization()
+    qok, n_multiframes, residual = ht.quantized_offset(med, base, quantum)
+    record("loopback_offset_base_frames", base)
+    record("loopback_offset_quantum_frames", quantum)
+    record("loopback_offset_multiframes", n_multiframes)
+    record("loopback_offset_residual", residual)
+    assert qok, (f"median offset {med} is not base {base} + n*{quantum} +-1 "
+                 f"(n {n_multiframes}, residual {residual}): the release latency moved by "
+                 f"other than whole JESD multiframes")
     # (c)'s reference, only from a passing (b)
     ALIGN.update(first=med, lag=lmed, strip=strip, first_minus_lag=fml[1], passed=True)
 

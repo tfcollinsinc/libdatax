@@ -217,6 +217,19 @@ def test_spread_ok():
     assert ht.spread_ok([])[0] is False
 
 
+def test_quantized_offset():
+    # datax_sdk_sdr#41: the loopback offset is fixed per boot but moves by whole
+    # JESD multiframes (K = 32 frames) between boots; tron measured 109 and 141.
+    assert ht.quantized_offset(109, base=13, quantum=32) == (True, 3, 0)
+    assert ht.quantized_offset(141, base=13, quantum=32) == (True, 4, 0)
+    assert ht.quantized_offset(110, base=13, quantum=32) == (True, 3, 1)   # +-1
+    assert ht.quantized_offset(140, base=13, quantum=32) == (True, 4, -1)
+    assert ht.quantized_offset(111, base=13, quantum=32) == (False, 3, 2)
+    assert ht.quantized_offset(125, base=13, quantum=32) == (False, 4, -16)  # half way
+    assert ht.quantized_offset(13, base=13, quantum=32) == (True, 0, 0)
+    assert ht.quantized_offset(12, base=13, quantum=32) == (True, 0, -1)
+
+
 def test_ring_coverage_and_gate_map_roles():
     assert abs(ht.ring_coverage_s(1 << 20, 4, 245_760_000) - 0.017067) < 1e-5
     assert ht.gate_map_roles("rx-dma,tx-dma, rx-mode ,tx-mode,fhm-b\n") == \
