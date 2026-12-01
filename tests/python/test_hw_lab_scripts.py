@@ -68,7 +68,10 @@ def test_tron_scripts_and_workflow_know_timed_dma():
     run = (ROOT / "scripts" / "hw" / "tron-run.sh").read_text()
     assert "<stock|hopcap-sfp|timed-dma>" in run
     wf = (ROOT / ".github" / "workflows" / "hw-test.yml").read_text()
-    assert "options: [both, stock, hopcap-sfp, timed-dma]" in wf
+    assert "options: [all, both, stock, hopcap-sfp, timed-dma]" in wf
     assert "scripts/hw/tron-run.sh timed-dma" in wf
+    # P3b S5: the schedule (no inputs) defaults to `all`, which boots timed-dma too
+    assert "IMAGE: ${{ inputs.image || 'all' }}" in wf
+    assert "(env.IMAGE == 'all' || env.IMAGE == 'timed-dma')" in wf
     on = wf[wf.index("\non:"):wf.index("\npermissions:")]
     assert "pull_request" not in on and "push" not in on

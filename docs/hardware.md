@@ -23,8 +23,8 @@ evidence is committed here).
 Timed control (P3a) needs Tick in the PL, which only the ZU11EG's `hopcap-sfp`
 and `timed-dma` images have; on the other boards and images the P3a tests
 skip. Timed streams (P3b) need the `timed-dma` image (Tick's DMA gates, the
-capture tagger, chip B's FHM pin). They are validated nowhere yet: the
-`timed-dma` column below is not yet validated.
+capture tagger, chip B's FHM pin). They are validated on that image by
+`hw-test.yml` (2026-12-01, `docs/evidence/ci/2026-12-01-tron-timed-dma/`).
 
 **Not supported.** The other lab boards have no libdatax device family, and
 opening them fails with `ENOTSUP` "unsupported device family": AD9081 on ZCU102
@@ -37,13 +37,13 @@ What the validating runs recorded (the evidence JSON's `iio_context` block).
 Use these when reproducing a result; other versions are untested, not
 known-bad.
 
-| | ADRV9009-ZU11EG (`stock`) | ADRV9009-ZU11EG (`hopcap-sfp`) | ADRV9009-ZU11EG (`timed-dma`), not yet validated | ADRV9009 / ZC706 | ADRV9361-Z7035 |
+| | ADRV9009-ZU11EG (`stock`) | ADRV9009-ZU11EG (`hopcap-sfp`) | ADRV9009-ZU11EG (`timed-dma`) | ADRV9009 / ZC706 | ADRV9361-Z7035 |
 |---|---|---|---|---|---|
-| PL (`hdl_system_id`) | HDL `main` `085a6ed7` (recovery bitstream) | `adrv9009zu11eg_vrt49` on `corundum` (hopcap `ac07d56`: Tick, FHM trigger, PPS selector; XSA `6292e762`) | hopcap `--profile timed-dma` (hopcap `c342514`; bitstream and XSA built from `73793f3`, boot set from `36a1710`; tick `1787c33`; vrt49 PR #91 `0c8764d`, `VRT_DAC_TX_ENABLE=0`; XSA `44cce693`): hopcap-sfp plus Tick's DMA gates, the capture tagger, chip B's FHM pin and the stock TX DMA | `hdl_2023_r2` `2156ac7e`, project `adrv9009` on `zc706` | `hdl_2023_r2` `2156ac7e`, project `adrv9361z7035_ccfmc`, LVDS |
-| Kernel | Kuiper 2023_R2 `6.1.70-284114-g2e8908932dfd` (aarch64) | hopcap's build `6.1.70-g2e8908932dfd-dirty` | hopcap's build (ADI linux `2e89089`), to be recorded by the first run | Kuiper 2023_R2 `6.1.70-284114-g2e8908932dfd` (armv7l) | same as ZC706 (armv7l) |
+| PL (`hdl_system_id`) | HDL `main` `085a6ed7` (recovery bitstream) | `adrv9009zu11eg_vrt49` on `corundum` (hopcap `ac07d56`: Tick, FHM trigger, PPS selector; XSA `6292e762`) | hopcap `--profile timed-dma` (hopcap `daebc81`, built from the same commit; tick `841638f`; vrt49 PR #91 `0c8764d`, `VRT_DAC_TX_ENABLE=0`, `TICK_TIMEBASE_CLK=core_clk_a`; XSA `fca16ba7`, `hdl_system_id` `adrv9009zu11eg_vrt49` on `corundum`): hopcap-sfp plus Tick's DMA gates, the capture tagger, chip B's FHM pin and the stock TX DMA | `hdl_2023_r2` `2156ac7e`, project `adrv9009` on `zc706` | `hdl_2023_r2` `2156ac7e`, project `adrv9361z7035_ccfmc`, LVDS |
+| Kernel | Kuiper 2023_R2 `6.1.70-284114-g2e8908932dfd` (aarch64) | hopcap's build `6.1.70-g2e8908932dfd-dirty` | hopcap's build `6.1.70-g2e8908932dfd-dirty` (ADI linux `2e89089`) | Kuiper 2023_R2 `6.1.70-284114-g2e8908932dfd` (armv7l) | same as ZC706 (armv7l) |
 | Device tree | Kuiper 2023_R2 | hopcap's | hopcap's, with `adi,stream-gate-map` on the Tick node | Kuiper boot folder `zynq-zc706-adv7511-adrv9009` | Kuiper boot folder `zynq-adrv9361-z7035-fmc` |
-| iiod | stock Kuiper `0.26-5e1e9cb` | same | same (expected) | same | same |
-| RX DMA device | `axi-adrv9009-rx-hpc` | same | same (expected) | `axi-adrv9009-rx-hpc` | `cf-ad9361-lpc` |
+| iiod | stock Kuiper `0.26-5e1e9cb` | same | same | same | same |
+| RX DMA device | `axi-adrv9009-rx-hpc` | same | same | `axi-adrv9009-rx-hpc` | `cf-ad9361-lpc` |
 | libiio (host) | the pinned v1 fork (`pins.json`) | same | same | same | same |
 | labgrid-plugins | `pins.json` | same | same | same | same |
 
@@ -56,13 +56,14 @@ known-bad.
   repository, and `scripts/hw/tron-run.sh` refuses any file whose hash differs.
   There is no public download for them yet.
 - **Never reprogram the PL at runtime.** It kills the JESD links; reboot instead.
-- **Run.** In the lab, dispatch `hw-test.yml` with `place=tron` (`image=both`
-  boots `stock` then `hopcap-sfp`; `image=timed-dma` boots only that one). By
+- **Run.** In the lab, dispatch `hw-test.yml` with `place=tron` (`image=all`
+  boots `stock`, `hopcap-sfp` and `timed-dma`; `image=both` the first two;
+  `image=timed-dma` only that one). By
   hand, boot one of the images, then follow [Run it](#run-it) with
   `DATAX_HW_IMAGE` set to its name.
 - **Expected.** `stock`: the P2 suite passes, P3a and P3b skip. `hopcap-sfp`: P3a
   and P2 RX pass; the TX tests skip, because TX DMA feeds vrt49's deframer on
-  that image; P3b skips. `timed-dma` (not yet validated): everything runs, P2
+  that image; P3b skips. `timed-dma`: everything runs, P2
   with TX and loopback, P3a and P3b; nothing skips.
 - **Board facts.** TX scan channels are `voltage0..7` (interleaved I/Q), and RX
   uses `voltage{n}_i/_q`. The first timed tune must be at least now + 20 ms ahead.
@@ -154,9 +155,10 @@ not mean the board is broken.
   Kuiper image, and the place's own boot strategy boots it. The suite then runs
   against the exported URI with `DATAX_HW_IMAGE=stock`.
 - The `place` input picks one leg (`tron`, `zc706`, `lablp`) or `all`. The
-  `image` input picks the tron boot sets: `both` (default, and the schedule:
-  `stock` then `hopcap-sfp`), one of them, or `timed-dma` (dispatch only until
-  its rows are validated).
+  `image` input picks the tron boot sets: `all` (default, and the schedule:
+  `stock`, `hopcap-sfp` then `timed-dma`, scheduled since its rows were
+  validated on 2026-12-01), `both` (`stock` then `hopcap-sfp`), or any one of
+  them.
 - The repository is public, so the lab runners accept only this workflow on
   `main`, dispatched or scheduled by the owner (a job-started hook on the runner
   enforces it), and fork pull requests need approval.
@@ -214,8 +216,9 @@ and PLL readback; there is no scope, and the evidence says so. See
 
 ## P3b timed streams
 
-Needs the `timed-dma` image and `DATAX_HW_IMAGE=timed-dma` (not yet
-validated). `test_hw_timed_stream.py` checks block 0's hardware timestamp
+Needs the `timed-dma` image and `DATAX_HW_IMAGE=timed-dma` (validated by
+`hw-test.yml` on 2026-12-01: `docs/evidence/ci/2026-12-01-tron-timed-dma/`).
+`test_hw_timed_stream.py` checks block 0's hardware timestamp
 against Tick's edge capture, the first-sample offset of a TX pattern through
 the framer loopback over 10 runs (each run within +-1 sample of the median: REQ-TEST-023, and the
 image's release latency, which is fixed per boot but moves by whole 32-frame JESD
