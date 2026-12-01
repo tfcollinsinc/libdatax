@@ -292,6 +292,16 @@ def spread_ok(values, tol=1):
     return all(abs(x - med) <= tol for x in v), med, v[-1] - v[0]
 
 
+
+def quantized_offset(value, base, quantum, tol=1):
+    """datax_sdk_sdr#41 ruling (a): a latency that is fixed per boot but moves by
+    whole ``quantum`` frames (one JESD multiframe, K = 32) between link bring-ups.
+    ``value`` must be ``base + n * quantum`` within ``tol``. Returns
+    ``(ok, n, residual)`` with the residual signed in ``[-quantum/2, quantum/2)``."""
+    d = int(value) - int(base)
+    residual = (d + quantum // 2) % quantum - quantum // 2
+    return abs(residual) <= tol, (d - residual) // quantum, residual
+
 def ring_coverage_s(block_samples, block_count, fs):
     """Seconds of samples the blocks enqueued before T hold."""
     return int(block_samples) * int(block_count) / float(fs)

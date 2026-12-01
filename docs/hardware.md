@@ -218,7 +218,9 @@ Needs the `timed-dma` image and `DATAX_HW_IMAGE=timed-dma` (not yet
 validated). `test_hw_timed_stream.py` checks block 0's hardware timestamp
 against Tick's edge capture, the first-sample offset of a TX pattern through
 the framer loopback over 10 runs (each run within +-1 sample of the median: REQ-TEST-023, and the
-image's release latency), a TX burst gated off and on at 20 ms through the
+image's release latency, which is fixed per boot but moves by whole 32-frame JESD
+multiframes between boots, so the median must be `images.json`'s
+`loopback_offset_base_frames` + n x 32, +-1: datax_sdk_sdr#41), a TX burst gated off and on at 20 ms through the
 loopback (its edges sit at a measured constant: on the timed-dma image
 they land 7 frames before the commanded time plus the loopback offset less
 the TX start mute, every burst and every run; `images.json` pins it as

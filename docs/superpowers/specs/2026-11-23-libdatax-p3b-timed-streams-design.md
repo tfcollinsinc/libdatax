@@ -474,7 +474,12 @@ Rulings (implementer's calls; the owner is away and the standing instruction is 
    - The gate's `OPEN_DELAY` is 12 device clocks. 6 failed once when a TX open shared T.
    - S2 adds a tick-domain filter so the RX tagger only sees gate-0 tags.
    - libdatax also orders an RX open before a TX open at the same T.
-   - The release latency is about 18 device clocks. It is fixed per image and measured in S4.
+   - The release latency is about 18 device clocks. It is fixed per boot and measured in S4.
+     *Amended 2026-12-01 (datax_sdk_sdr#41, ruling (a)):* across boots it moves by whole JESD
+     multiframes (K = 32 frames), because the JESD204B link latency is set at each link
+     bring-up. tron measured a loopback offset of 109 and 141 frames on two boots of one image.
+     The fabric timestamp contract (decision 6) is unaffected. `images.json` pins the base
+     (offset mod 32), and the S4 loopback test asserts `base + n·32 ± 1` each session.
 6. **Timestamp contract (decision 3, refined):**
    - `util_cpack2` drops the first sample after any gap, so the first stored sample is the
      second released one.
@@ -482,7 +487,7 @@ Rulings (implementer's calls; the owner is away and the standing instruction is 
      8, 4 or 2 converters, and 3 frames at 6.
    - Block 0's `timestamp_ticks` is `capture_tick + round((1 + dropped_frames) × tick_hz / fs)`.
    - The fixed fabric release latency is not added in S3. S4 measures it, and the API page
-     states it per image.
+     states it per image (base + n·32 frames across boots, #41).
 7. **Overflow side effect:** with the gate forced open and no DMA running, cpack overflow drives
    TPL `adc_dovf` continuously. The stock design does the same with no buffer active.
    `start_at` clears any sticky overflow status after the DMA enable, so a stream does not start
