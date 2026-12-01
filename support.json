@@ -59,7 +59,14 @@
           "status": "validated",
           "tier": 2,
           "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-01-tron-timed-dma/README.md",
-          "note": "RX and TX start_at on the Tick DMA gates: block 0 timestamp exactly T + (1 + stripped frames), edge capture = T; TX and RX from the same T land at a fixed first-sample offset (+-1 within a boot, base + n x 32 frames across boots, datax_sdk_sdr#41). PL: hopcap timed-dma image (XSA fca16ba7); hw-test.yml on tron (timed-dma image)",
+          "note": "RX start_at on the Tick DMA gate: block 0 timestamp exactly T + (1 + stripped frames), edge capture = T (TX start_at is the timed-tx row). PL: hopcap timed-dma image (XSA fca16ba7); hw-test.yml on tron (timed-dma image)",
+          "workflow": "hw-test.yml"
+        },
+        "timed-tx": {
+          "status": "validated",
+          "tier": 2,
+          "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-01-tron-timed-dma/README.md",
+          "note": "TX start_at on the Tick DMA gate: a cyclic TX started at T reaches RX through the framer loopback at a fixed first-sample offset (identical over 10 runs per boot; base + n x 32 frames across boots, datax_sdk_sdr#41), and TX gate edges land at the pinned constant. PL: hopcap timed-dma image (XSA fca16ba7); hw-test.yml on tron (timed-dma image)",
           "workflow": "hw-test.yml"
         },
         "stream-gate": {
