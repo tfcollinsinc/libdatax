@@ -65,7 +65,7 @@ static int lo_attr(const struct datax_device *dev, unsigned int ch,
 static int gain_attr(const struct datax_device *dev, unsigned int ch,
 		     const struct iio_attr **out)
 {
-	char id[16];
+	char id[sizeof("voltage4294967295")];	/* any unsigned int fits */
 	bool tx;
 	unsigned int idx;
 	struct iio_device *phy = owner(dev, ch, &tx, &idx);
