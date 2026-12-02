@@ -24,3 +24,6 @@ Getting this leg green took three lab fixes, all on 2026-11-23:
   carrier's board-powered CP2103, which enumerates only after power-on.
 
 These results match the controller-run P2 sessions in [p2](../../p2/README.md).
+
+The board's `unique_id` (its chip serial) in the iio context was redacted on
+2026-12-02 by `scripts/hw/redact.py`, which now masks it in every new run.

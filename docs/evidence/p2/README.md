@@ -45,3 +45,6 @@ Loopback transforms (asserted bit-exact after aligning the lag):
 
 - ad936x (AD9361): RX = TX >> 4.
 - adrv9009: I and Q exchanged (RX I = TX Q, RX Q = TX I), gain 1, no shift.
+
+The board's `unique_id` (its chip serial) in the iio context was redacted on
+2026-12-02 by `scripts/hw/redact.py`, which now masks it in every new run.

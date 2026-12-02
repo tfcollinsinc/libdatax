@@ -84,3 +84,6 @@ The first timed tune needs at least now + 20 ms.
   domain. Fixed in `7679d86`: the snapshot is re-read on every change to the
   time mapping.
 - **Run 6** (this evidence, `3392cd7`): 21 passed.
+
+The board's `unique_id` (its chip serial) in the iio context was redacted on
+2026-12-02 by `scripts/hw/redact.py`, which now masks it in every new run.

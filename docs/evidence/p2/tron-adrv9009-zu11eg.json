@@ -5,7 +5,7 @@
       "hw_carrier": "Analog Devices ADRV9009-ZU11EG Rev.B",
       "ip,ip-addr": "<ip>",
       "local,kernel": "6.1.70-284114-g2e8908932dfd",
-      "unique_id": "10400014ac040013100027006dbb9c09f2",
+      "unique_id": "<redacted>",
       "uri": "ip:host"
     },
     "description": "Linux host 6.1.70-284114-g2e8908932dfd #1061 SMP Tue Mar 18 16:40:12 EET 2025 aarch64 <ip>",
