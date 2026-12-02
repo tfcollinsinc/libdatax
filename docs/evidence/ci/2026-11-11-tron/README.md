@@ -19,3 +19,6 @@ hashes are in each evidence JSON (`image_hashes`).
 The results match the controller-run sessions in [p2](../../p2/README.md) and
 [p3a](../../p3a/README.md). The P3a figures and the measured limits are
 described there.
+
+The board's `unique_id` (its chip serial) in the iio context was redacted on
+2026-12-02 by `scripts/hw/redact.py`, which now masks it in every new run.

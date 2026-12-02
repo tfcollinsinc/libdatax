@@ -4,6 +4,7 @@ pinned boot sets in tests/hardware/images.json."""
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,6 +35,31 @@ def test_redact_hides_addresses_hosts_and_paths(tmp_path, monkeypatch):
     assert "6.1.70" in out and "0.26-5e1e9cb" in out
     assert "tron place stays" in out and "labhostname stays" in out
     assert "hostname=" not in xml.read_text()
+
+
+def test_redact_masks_the_board_unique_id(tmp_path):
+    """The iio context's `unique_id` is the board's chip serial; no serial may reach
+    public logs, artifacts or committed evidence (JSON and text forms alike)."""
+    r = _redact_module()
+    serial = "0123456789abcdef0123456789abcdef01"
+    ev = tmp_path / "evidence-tron-stock.json"
+    ev.write_text(json.dumps({"iio_context": {"attributes": {
+        "unique_id": serial, "hw_carrier": "ADRV9009-ZU11EG Rev.B"}}}, indent=2))
+    log = tmp_path / "session-tron-stock.raw.log"
+    log.write_text(f"\tunique_id: {serial}\nunique_id={serial}\nkeep 6.1.70\n")
+    assert r.main([str(tmp_path)]) == 0
+    out = json.loads(ev.read_text())["iio_context"]["attributes"]
+    assert out == {"unique_id": "<redacted>", "hw_carrier": "ADRV9009-ZU11EG Rev.B"}
+    text = (tmp_path / "session-tron-stock.log").read_text()
+    assert serial not in text and text.count("unique_id") == 2 and "keep 6.1.70" in text
+    assert r.redact(r.redact(f'"unique_id": "{serial}"', []), []) == '"unique_id": "<redacted>"'
+
+
+def test_committed_evidence_carries_no_board_unique_id():
+    for p in sorted((ROOT / "docs" / "evidence").rglob("*")):
+        if p.is_file():
+            for m in re.finditer(r'unique_id"?\s*[:=]\s*"?([^"\s,]+)', p.read_text(errors="replace")):
+                assert m.group(1) == "<redacted>", p.relative_to(ROOT)
 
 
 def test_images_json_pins_complete_boot_sets():

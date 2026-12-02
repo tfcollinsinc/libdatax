@@ -10,6 +10,7 @@ artifacts, committed evidence).
   DATAX_LAB_REDACT (space separated, from the runner's .env) become <host>.
 - Absolute paths to this checkout become relative, and /home/<user>/ becomes ~/.
 - JUnit `hostname` attributes are removed.
+- The iio context's `unique_id` (the board's chip serial) becomes <redacted>.
 """
 
 import os
@@ -22,12 +23,15 @@ IPV4 = re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])")
 LOCAL = re.compile(r"\b[A-Za-z0-9][A-Za-z0-9-]*\.local\b")
 HOME = re.compile(r"/home/[A-Za-z0-9_.-]+/")
 HOSTNAME_ATTR = re.compile(r' hostname="[^"]*"')
+# `"unique_id": "<hex>"` in evidence JSON, `unique_id: <hex>` / `unique_id=<hex>` in logs
+UNIQUE_ID = re.compile(r'(unique_id"?\s*[:=]\s*"?)[^"\s,]+')
 SUFFIXES = (".log", ".json", ".xml")
 
 
 def redact(text: str, words: list[str]) -> str:
     text = text.replace(ROOT + "/", "").replace(ROOT, ".")
     text = HOSTNAME_ATTR.sub("", text)
+    text = UNIQUE_ID.sub(r"\g<1><redacted>", text)
     text = IPV4.sub("<ip>", text)
     text = LOCAL.sub("<host>", text)
     for w in words:
