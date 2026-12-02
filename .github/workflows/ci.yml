@@ -69,6 +69,10 @@ jobs:
           cmake --build build -j"$(nproc)"
       - name: ctest
         run: ctest --test-dir build --output-on-failure
+      - name: Release build (-O2 turns on -Wformat-truncation under -Werror)
+        run: |
+          cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
+          cmake --build build-release -j"$(nproc)"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

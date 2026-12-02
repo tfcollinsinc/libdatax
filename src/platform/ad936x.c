@@ -58,7 +58,7 @@ static int wr_ll(const struct datax_device *dev, const struct iio_attr *a,
 static int voltage_attr(const struct datax_device *dev, unsigned int ch,
 			const char *attr, const struct iio_attr **out)
 {
-	char id[16];
+	char id[sizeof("voltage4294967295")];	/* any unsigned int fits */
 	bool tx = ch >= dev->rx_channels;
 
 	snprintf(id, sizeof(id), "voltage%u", tx ? ch - dev->rx_channels : ch);
