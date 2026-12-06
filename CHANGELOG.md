@@ -1,0 +1,74 @@
+# Changelog
+
+All user-visible changes to libdatax: the C API, the `datax` Python package,
+the boards and images it is validated on, and its support manifest
+(REQ-DOC-008 in the [SDK requirements](https://tfcollins.github.io/datax_sdk_sdr/requirements-documentation.html)).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
+versions follow [Semantic Versioning](https://semver.org/) with the 0.x rule:
+a minor bump may change the API. `scripts/release/check_version.py` keeps this
+file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
+[RELEASING.md](RELEASING.md) is the release procedure.
+
+## [Unreleased]
+
+### Added
+
+- Release tooling: `scripts/release/check_version.py` (version consistency and
+  release notes), `scripts/release/release_pins.py` (per-board release pins
+  from `hw-test.yml` outputs), the `release.yml` workflow and `RELEASING.md`.
+
+## [0.1.0] - Unreleased
+
+The first release: the SDK core over libiio v1 with immediate streaming on
+three boards and timed control and timed streams on the ADRV9009-ZU11EG.
+The [support matrix](https://tfcollins.github.io/datax_sdk_sdr/support-matrix.html)
+says what is validated where, and `docs/releases/v0.1.0/` holds this
+release's pins and completed checklist.
+
+### Added
+
+- **Context and devices (P1).** `datax_context` over a libiio v1 URI with
+  device folding (the ADRV9009 pair is one 4R4T device), immediate verbs for
+  the AD936x and ADRV9009 families (LO, sample rate, bandwidth, gain), the
+  capability table probed from the context, and the library version
+  (`datax_context_get_version`).
+- **Streaming (P2).** RX and TX stream objects over AXI-DMAC: copying
+  `recv`/`send` and zero-copy `get_block`/`put_block` in both directions,
+  one-shot and cyclic TX, overflow and underflow detection,
+  and the `RxStream`/`TxStream` Python classes with the `numpy` extra.
+- **Timed control (P3a).** A scheduler per device over Tick: commit and flush,
+  completions and events, timed GPIO, timed tunes through the Talise
+  frequency-hopping mode, device time with PPS alignment and an internal-clock
+  fallback, and MCS verification.
+- **Timed streams (P3b).** RX and TX `start_at` on the Tick DMA gate, mid-stream
+  TX gating, capture timestamps on RX blocks, and chip-B timed tunes on the
+  ZU11EG `timed-dma` image.
+- **Python package `datax`.** ctypes bindings for everything above, plus
+  `python -m datax.doctor` and runnable examples in `examples/python/`.
+- **Hardware suite.** `tests/hardware` and `hw-test.yml`: the ZU11EG on three
+  pinned images (stock, hopcap-sfp, timed-dma), and the ADRV9009/ZC706 and
+  ADRV9361-Z7035 on the labgrid catalog's Kuiper image.
+
+### Validated on
+
+| Board | Validated | Evidence |
+|---|---|---|
+| ADRV9009-ZU11EG | immediate RX/TX, timed GPIO, timed tunes (FHM), SDK timed control, timed capture, timed TX start, stream gate, timestamps | `docs/evidence/ci/2026-11-11-tron`, `docs/evidence/ci/2026-12-01-tron-timed-dma` |
+| ADRV9009 / ZC706 | immediate RX/TX | `docs/evidence/ci/2026-11-23-zc706` |
+| ADRV9361-Z7035 | immediate RX/TX | `docs/evidence/ci/2026-11-23-lablp` |
+
+### Known limitations
+
+- libdatax timed control has not run on the ZC706 or the Z7035; their timed
+  rows are Tick and hopcap results below the SDK
+  ([datax_sdk_sdr#11](https://github.com/tfcollins/datax_sdk_sdr/issues/11),
+  [platform page](https://tfcollins.github.io/datax_sdk_sdr/platform-adrv9361-z7035.html)).
+- RX gating is `start_at` only; mid-stream RX gating is
+  [datax_sdk_sdr#39](https://github.com/tfcollins/datax_sdk_sdr/issues/39).
+- No RF-measured settle or phase coherence: `PHASE_COHERENT` stays false on
+  the ZU11EG images (REQ-TEST-031, REQ-TEST-032).
+- Needs the libiio v1 fork pinned in `pins.json`
+  (`tfcollins/libiio`, `feature/daqiri-udp`); it talks to the stock v0 `iiod`.
+
+[Unreleased]: https://github.com/tfcollinsinc/libdatax/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/tfcollinsinc/libdatax/releases/tag/v0.1.0

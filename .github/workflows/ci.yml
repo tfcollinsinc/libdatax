@@ -95,6 +95,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Version is consistent (CMake, datax.h, pyproject, CHANGELOG)
+        run: python3 scripts/release/check_version.py
       - name: Validate support.json
         run: |
           pip install "git+https://github.com/tfcollins/datax_sdk_sdr@90c3078"
