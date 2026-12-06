@@ -1,0 +1,153 @@
+# Release: build, test and package libdatax.
+#
+#   push of a tag vX.Y.Z  -> refuse an inconsistent release, build and test the
+#                            tag, and open a DRAFT GitHub release with the
+#                            artifacts (a person publishes it).
+#   workflow_dispatch     -> dry run from the chosen ref: same build and
+#                            packaging, uploaded as a workflow artifact only.
+#
+# Runs on GitHub-hosted runners only; the lab runners accept hw-test.yml alone.
+# RELEASING.md is the procedure this workflow is one step of.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+env:
+  LIBIIO_APT: cmake build-essential pkg-config libxml2-dev libzstd-dev libaio-dev flex bison
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Version and release record
+        id: meta
+        env:
+          IS_TAG: ${{ github.ref_type == 'tag' }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python3 scripts/release/check_version.py --print)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$IS_TAG" = true ]; then
+            python3 scripts/release/check_version.py --tag "$TAG"
+          else
+            python3 scripts/release/check_version.py
+          fi
+      - name: Release pins match this commit
+        env:
+          IS_TAG: ${{ github.ref_type == 'tag' }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          pins="docs/releases/v$VERSION/release-pins.json"
+          if [ ! -f "$pins" ]; then
+            [ "$IS_TAG" = true ] && { echo "::error::$pins is missing"; exit 1; }
+            echo "::warning::dry run: $pins does not exist yet"; exit 0
+          fi
+          tested=$(jq -r '.records[0].libdatax.commit' "$pins")
+          if [ "$IS_TAG" = true ]; then
+            python3 scripts/release/release_pins.py check "$pins" --commit "$tested"
+          else
+            python3 scripts/release/release_pins.py check "$pins" --commit "$tested" ||
+              echo "::warning::dry run: the release pins are not complete yet"
+          fi
+          git merge-base --is-ancestor "$tested" HEAD ||
+            { echo "::error::tested commit $tested is not an ancestor of $GITHUB_SHA"; exit 1; }
+          changed=$(git diff --name-only "$tested" HEAD |
+                    grep -Ev '^(docs/|CHANGELOG\.md$|RELEASING\.md$)' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::files outside docs/ changed since the tested commit $tested:"
+            echo "$changed"
+            exit 1
+          fi
+          echo "Changed since the tested commit $tested:" >> "$GITHUB_STEP_SUMMARY"
+          git diff --stat "$tested" HEAD >> "$GITHUB_STEP_SUMMARY"
+      - name: Read libiio pin
+        id: pin
+        run: echo "rev=$(jq -r .libiio.revision pins.json)" >> "$GITHUB_OUTPUT"
+      - name: Restore libiio cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: libiio
+          key: libiio-${{ runner.os }}-ubuntu-24.04-${{ steps.pin.outputs.rev }}
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y $LIBIIO_APT
+      - name: Build libiio at the pin
+        if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          REV: ${{ steps.pin.outputs.rev }}
+        run: |
+          git clone --filter=blob:none https://github.com/tfcollins/libiio libiio
+          git -C libiio checkout "$REV"
+          cmake -S libiio -B libiio/build -DWITH_EMU_BACKEND=ON -DWITH_IIOD_EMU=ON \
+            -DWITH_TESTS=OFF -DWITH_DOC=OFF -DWITH_USB_BACKEND=OFF \
+            -DWITH_SERIAL_BACKEND=OFF -DHAVE_DNS_SD=OFF -DWITH_EXAMPLES=OFF
+          cmake --build libiio/build -j"$(nproc)"
+      - name: Build (Release) and test
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
+          cmake --build build -j"$(nproc)"
+          ctest --test-dir build --output-on-failure
+      - name: pytest (emulator-backed, no skips allowed)
+        env:
+          DATAX_LIBRARY: ${{ github.workspace }}/build/libdatax.so
+          DATAX_LIBIIO_BUILD: ${{ github.workspace }}/libiio/build
+          DATAX_REQUIRE_EMU: "1"
+        run: |
+          pip install -e . -r tests/python/requirements.txt
+          python -m pytest -q -rs tests/python
+      - name: Package
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="libdatax-$VERSION/" \
+            -o "dist/libdatax-$VERSION.tar.gz" HEAD
+          pip install build
+          python -m build --sdist --wheel --outdir dist .
+          rec="docs/releases/v$VERSION"
+          for f in release-pins.json checklist.md; do
+            [ -f "$rec/$f" ] && cp "$rec/$f" dist/
+          done
+          python3 scripts/release/check_version.py --notes > notes.md
+          (cd dist && sha256sum * > SHA256SUMS)
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            dist/*
+            notes.md
+
+  draft:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Draft GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          gh release create "$TAG" dist/* -R "$GITHUB_REPOSITORY" --draft \
+            --verify-tag --title "libdatax $VERSION" --notes-file notes.md
