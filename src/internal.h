@@ -41,6 +41,10 @@ struct datax_caps {
 	bool gate_map_rejected;
 	unsigned long long tag_bytes;
 	bool tag_attrs;
+	/* FastLock inputs (caps.c, fastlock.c): the phy seam answers for both
+	 * LOs and the debug attributes; Tick gpio_out[2:0] reaches CTRL_IN on
+	 * this carrier (platform table, spec decision 7). */
+	bool fl_attrs, fl_wired;
 };
 
 struct datax_context {
@@ -95,6 +99,14 @@ struct datax_device {
 	/* Hop staging and the tune pipelines, one per chip (fhm.c), created by
 	 * the first stage_hop_table, freed with the device. */
 	struct datax_fhm *fhm;
+	/* FastLock phy seam (fastlock.c, AD936x): ad9361-phy's LO channels and
+	 * debug attributes through prefixed names. Bound at fold time to the
+	 * libiio ops on phy[0]; tests rebind a fake
+	 * (datax_internal_fastlock_bind_fake). Never rebound while a scheduler
+	 * exists. fastlock: the staged table, created by the first stage. */
+	const struct datax_tick_ops *fl_ops;
+	void *fl_h;
+	struct datax_fastlock *fastlock;
 	/* A single-chip tune (either chip) has executed: PHASE_COHERENT no
 	 * longer holds (P3a spec decision 7; Task 5 reads it). Under ctx->lock. */
 	bool single_chip_tuned;
@@ -127,6 +139,8 @@ int datax_caps_build(struct datax_device *dev);
 void datax_caps_refresh_flags(struct datax_device *dev);
 /* caps.c: the FHM phy seam was rebound; re-probe its attributes and refresh. */
 void datax_caps_fhm_rebound(struct datax_device *dev);
+/* caps.c: the FastLock phy seam was rebound; re-probe it and refresh. */
+void datax_caps_fastlock_rebound(struct datax_device *dev);
 /* caps.c, diagnostic export (used by the Python package's caps.detected
  * and doctor): what the probe detected. */
 unsigned int datax_internal_probe_flags(const struct datax_device *dev);

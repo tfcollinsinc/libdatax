@@ -69,6 +69,7 @@
 #include <datax/datax_internal.h>
 
 #include "error.h"
+#include "fastlock.h"
 #include "fhm.h"
 #include "platform/family.h"
 #include "scheduler.h"
@@ -947,8 +948,7 @@ int datax_device_stage_hop_table(struct datax_device *dev,
 	if (!dev)
 		return -EINVAL;
 	if (dev->family == DATAX_FAMILY_AD936X)
-		return datax_error_ret(dev->ctx, ENOTSUP, "fhm",
-				       "stage_hop_table: ad936x fastlock hop staging arrives in P4");
+		return datax_fastlock_stage(dev, freqs_hz, count);   /* fastlock.c */
 	if (dev->family != DATAX_FAMILY_ADRV9009)
 		return datax_error_ret(dev->ctx, ENOTSUP, "fhm",
 				       "stage_hop_table: no hop staging for this device family");
@@ -1097,8 +1097,7 @@ static int check_tune(struct datax_device *dev, unsigned int ch, unsigned long l
 
 	if (dev->family != DATAX_FAMILY_ADRV9009 || !ops)
 		return datax_error_ret(dev->ctx, ENOTSUP, "fhm",
-				       "%s: no timed tunes for this device family (ad936x "
-				       "fastlock hops arrive in P4)", verb);
+				       "%s: no timed tunes for this device family", verb);
 	if (ch >= dev->rx_channels + dev->tx_channels)
 		return datax_error_ret(dev->ctx, EINVAL, "fhm",
 				       "%s: channel %u out of range (device has %u)", verb, ch,

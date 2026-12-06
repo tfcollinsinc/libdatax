@@ -16,6 +16,11 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
 - Release tooling: `scripts/release/check_version.py` (version consistency and
   release notes), `scripts/release/release_pins.py` (per-board release pins
   from `hw-test.yml` outputs), the `release.yml` workflow and `RELEASING.md`.
+- AD936x FastLock timed tunes on the ADRV9361-Z7035 (hopcap's adrv9361
+  image): `stage_hop_table` stores up to 8 frequencies as FastLock profiles in
+  both LOs, and `queue_tune` / a timed `set_frequency` select one through Tick
+  GPIO lines 0-2 (CTRL_IN[3:1]). RX and TX hop together; an immediate
+  `set_frequency` returns `-EBUSY` while a table is staged.
 
 ## [0.1.0] - Unreleased
 

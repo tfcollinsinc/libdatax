@@ -348,6 +348,18 @@ if(DATAX_LIBIIO_BUILD)
   set_tests_properties(test_fhm PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
     TIMEOUT 120)
+  # AD936x FastLock timed tunes (P4): fake Tick + fake AD9361 FastLock seam.
+  add_executable(test_fastlock test_fastlock.c)
+  target_link_libraries(test_fastlock PRIVATE datax datax_fake_tick iio_dep Threads::Threads)
+  target_include_directories(test_fastlock PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_compile_options(test_fastlock PRIVATE ${DATAX_WARNINGS})
+  target_compile_definitions(test_fastlock PRIVATE _POSIX_C_SOURCE=200809L)
+  add_test(NAME test_fastlock
+    COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
+            ${PROJECT_SOURCE_DIR}/tests/emu/ad936x.xml $<TARGET_FILE:test_fastlock>)
+  set_tests_properties(test_fastlock PROPERTIES
+    ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    TIMEOUT 120)
   # A context with only adrv9009-phy-b (the single-phy fixture, renamed at
   # configure time): chip B's FHM seam binds by name, chip A's stays unbound.
   file(READ ${PROJECT_SOURCE_DIR}/tests/emu/adrv9009-single.xml DATAX_PHYB_XML_TEXT)

@@ -14,6 +14,7 @@
 #include "table.h"
 #include "tick.h"
 #include "../error.h"
+#include "../fastlock.h"
 #include "../fhm.h"
 #include "../tick_ops.h"
 
@@ -97,7 +98,17 @@ int datax_fold_devices(struct datax_context *ctx)
 		}
 
 		if (fam == DATAX_FAMILY_AD936X) {
+			const struct iio_attr *carrier =
+				iio_context_find_attr(ctx->iio, "hw_carrier");
+
 			dev->phy[dev->nphy++] = iod;
+			/* FastLock seam (fastlock.c): ad9361-phy itself. Tick's
+			 * GPIO reaches CTRL_IN only on carriers the platform
+			 * table knows (spec decision 7). */
+			dev->fl_ops = &datax_fastlock_iio_ops;
+			dev->fl_h = iod;
+			dev->caps.fl_wired = datax_fastlock_carrier_wired(
+				carrier ? iio_attr_get_static_value(carrier) : NULL);
 		} else {
 			struct iio_device *a = iio_context_find_device(ctx->iio, ADRV9009_PHY);
 			struct iio_device *b = iio_context_find_device(ctx->iio, ADRV9009_PHY_B);

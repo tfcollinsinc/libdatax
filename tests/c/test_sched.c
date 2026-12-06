@@ -994,13 +994,15 @@ static void test_reserved_gpio_bit(bool adrv9009)
 	CHECK(datax_sched_queue_marker(x.s, t, 3, 10) > 0);
 	CHECK(datax_sched_queue_marker(x.s, t, 8, 10) == -EINVAL);
 	CHECK(datax_sched_queue_marker(NULL, t, 0, 1) == -EINVAL);
-	/* FHM tunes need a staged table (adrv9009); ad936x fastlock is P4.
+	/* FHM tunes need a staged table (adrv9009); ad936x FastLock needs a
+	 * carrier wired to CTRL_IN, which the emulator is not (test_fastlock).
 	 * A stream gate needs a started timed stream (NULL: -EINVAL). */
 	if (adrv9009) {
 		CHECK(datax_sched_queue_tune(x.s, t, 0, 2450000000ULL) == -EINVAL);
 		CHECK(strstr(lasterr(&x), "frequency not staged") != NULL);
 	} else {
 		CHECK(datax_sched_queue_tune(x.s, t, 0, 2450000000ULL) == -ENOTSUP);
+		CHECK(strstr(lasterr(&x), "not wired to CTRL_IN") != NULL);
 	}
 	CHECK(datax_sched_queue_stream_gate(x.s, t, NULL, true) == -EINVAL);
 	CHECK(datax_sched_commit(x.s) == 0);

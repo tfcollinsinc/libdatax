@@ -54,6 +54,7 @@ set(DATAX_SOURCES
   src/sched.c
   src/poller.c
   src/fhm.c
+  src/fastlock.c
   src/mcs.c)
 # Tests that reach unexported internals compile DATAX_SOURCES themselves.
 list(TRANSFORM DATAX_SOURCES PREPEND ${CMAKE_CURRENT_SOURCE_DIR}/)

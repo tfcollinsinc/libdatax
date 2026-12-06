@@ -16,6 +16,7 @@
 #include <datax/datax_internal.h>
 
 #include "error.h"
+#include "fastlock.h"
 #include "fhm.h"
 #include "scheduler.h"
 #include "stream.h"
@@ -462,6 +463,10 @@ int datax_sched_create(struct datax_device *dev, struct datax_sched **out)
 	if (dev->family == DATAX_FAMILY_ADRV9009)
 		s->reserved_mask = DATAX_FHM_TRIGGER_A |
 				   (dev->caps.gate_map.fhm_b ? DATAX_FHM_TRIGGER_B : 0u);
+	/* The AD936x FastLock profile code on CTRL_IN[3:1] (fastlock.h), on a
+	 * carrier that routes it. */
+	if (dev->family == DATAX_FAMILY_AD936X && dev->caps.fl_wired)
+		s->reserved_mask = DATAX_FASTLOCK_LINES;
 	s->next_order = 1;
 	s->next_done = 1;
 	/* Locks first: once published, get_time may take a reference and io. */
@@ -665,6 +670,8 @@ long datax_sched_queue_tune(struct datax_sched *s, datax_time when,
 {
 	if (!s)
 		return -EINVAL;
+	if (s->dev->family == DATAX_FAMILY_AD936X)
+		return datax_fastlock_queue_tune(s, when, ch, hz);   /* fastlock.c */
 	return datax_fhm_queue_tune(s, when, ch, hz);   /* fhm.c */
 }
 

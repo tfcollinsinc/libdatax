@@ -5,6 +5,7 @@
 #include <datax/datax.h>
 
 #include "error.h"
+#include "fastlock.h"
 #include "fhm.h"
 #include "platform/family.h"
 
@@ -43,9 +44,17 @@ int datax_device_set_frequency(struct datax_device *dev, unsigned int ch,
 
 	if (ret)
 		return ret;
-	/* Timed: a tune on the device's scheduler (fhm.c; ruling 3). */
+	/* Timed: a tune on the device's scheduler (fhm.c, fastlock.c; ruling 3). */
+	if (when != DATAX_TIME_NOW && dev->family == DATAX_FAMILY_AD936X)
+		return datax_fastlock_timed_set_frequency(dev, ch, hz, when);
 	if (when != DATAX_TIME_NOW)
 		return datax_fhm_timed_set_frequency(dev, ch, hz, when);
+	/* An LO write turns FastLock pin select off in the driver (P4 FastLock
+	 * spec decision 6). */
+	if (dev->family == DATAX_FAMILY_AD936X && datax_fastlock_staged(dev))
+		return datax_error_ret(dev->ctx, EBUSY, "device",
+				       "set_frequency: a FastLock hop table is staged; restage or "
+				       "destroy the context to change an LO immediately");
 	return ops->set_frequency(dev, ch, hz);
 }
 
