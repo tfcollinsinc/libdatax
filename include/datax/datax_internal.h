@@ -69,6 +69,14 @@ int datax_internal_fhm_bind_fake(struct datax_device *dev,
 int datax_internal_fhm_bind_fake_chip(struct datax_device *dev, unsigned int chip,
 				      const struct datax_tick_ops *ops, void *h);
 
+/* FastLock phy seam (same layout as the Tick ops; names prefixed rx_lo/,
+ * tx_lo/ or debug/, src/fastlock.h): replace ad9361-phy's FastLock access
+ * with ops/h for tests driving a fake AD9361, and say whether Tick's GPIO
+ * reaches CTRL_IN (wired). NULL ops detaches. 0, -EINVAL (ops missing a
+ * function), or -EBUSY while the device has a scheduler. */
+int datax_internal_fastlock_bind_fake(struct datax_device *dev,
+				      const struct datax_tick_ops *ops, void *h, bool wired);
+
 /* Pause (true) or resume (false) the scheduler's poller: while paused it
  * neither feeds the Tick queue nor drains completions (commit still accepts
  * batches). Pausing returns once the current poller iteration has finished.

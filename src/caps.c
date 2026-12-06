@@ -11,6 +11,10 @@
  *                   TRX LO. A single-phy board qualifies too: only chip A's FHM
  *                   trigger is wired to Tick (spec decision 7) and that is the
  *                   chip FHM drives.
+ *   FASTLOCK_HOP    ad936x + TIMED_COMMANDS + the FastLock seam answers (both
+ *                   LOs' frequency, the pin-control switch, direct_reg_access)
+ *                   + a carrier whose Tick image routes gpio_out[2:0] to
+ *                   CTRL_IN[3:1] (P4 FastLock spec decision 7; fastlock.c).
  *   MCS             both adrv9009 phys carry jesd204_fsm_ctrl.
  *   PHASE_COHERENT  live: MCS verified, RF PLL phase sync on, and no
  *                   single-chip tune since (mcs.c on the phase sync input).
@@ -65,6 +69,22 @@ static bool mcs_attrs_present(const struct datax_device *dev)
 	return true;
 }
 
+static bool fastlock_attrs_present(const struct datax_device *dev)
+{
+	static const char *const probe[] = {
+		"rx_lo/frequency", "tx_lo/frequency",
+		"debug/adi,rx-fastlock-pincontrol-enable", "debug/direct_reg_access",
+	};
+	char buf[64];
+
+	if (dev->family != DATAX_FAMILY_AD936X || !dev->fl_ops)
+		return false;
+	for (size_t i = 0; i < sizeof(probe) / sizeof(probe[0]); i++)
+		if (dev->fl_ops->read(dev->fl_h, probe[i], buf, sizeof(buf)) < 0)
+			return false;
+	return true;
+}
+
 static bool dir_arm_ok(const struct datax_device *dev, bool timed, int level, int mode)
 {
 	return timed && (dev->caps.tick_bitmap & TICK_CAP_STREAM_GATE) && level >= 0 && mode >= 0;
@@ -108,6 +128,9 @@ static void compute_flags(struct datax_device *dev)
 		f |= CAP_BIT(DATAX_CAP_TIMED_COMMANDS);
 	if (timed && (dev->caps.probe_flags & CAP_BIT(DATAX_CAP_FHM_HOP)) && dev->caps.fhm_attrs)
 		f |= CAP_BIT(DATAX_CAP_FHM_HOP);
+	if (timed && (dev->caps.probe_flags & CAP_BIT(DATAX_CAP_FASTLOCK_HOP)) &&
+	    dev->caps.fl_attrs && dev->caps.fl_wired)
+		f |= CAP_BIT(DATAX_CAP_FASTLOCK_HOP);
 	if ((dev->caps.probe_flags & CAP_BIT(DATAX_CAP_MCS)) && dev->caps.mcs_attrs) {
 		f |= CAP_BIT(DATAX_CAP_MCS);
 		if (dev->mcs_verified && dev->phase_sync && !dev->single_chip_tuned)
@@ -169,6 +192,16 @@ void datax_caps_fhm_rebound(struct datax_device *dev)
 	pthread_mutex_unlock(&dev->ctx->lock);
 }
 
+void datax_caps_fastlock_rebound(struct datax_device *dev)
+{
+	bool present = fastlock_attrs_present(dev);
+
+	pthread_mutex_lock(&dev->ctx->lock);
+	dev->caps.fl_attrs = present;
+	compute_flags(dev);
+	pthread_mutex_unlock(&dev->ctx->lock);
+}
+
 int datax_caps_build(struct datax_device *dev)
 {
 	unsigned long long hz = 0;
@@ -218,6 +251,7 @@ int datax_caps_build(struct datax_device *dev)
 
 	dev->caps.probe_flags = probe;
 	dev->caps.fhm_attrs = fhm_attrs_present(dev);
+	dev->caps.fl_attrs = fastlock_attrs_present(dev);
 	dev->caps.mcs_attrs = mcs_attrs_present(dev);
 	probe_streams(dev);
 	compute_flags(dev);
