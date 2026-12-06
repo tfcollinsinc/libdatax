@@ -92,11 +92,12 @@ class _At:
         return self._s._queue(get_lib().datax_sched_queue_marker,
                               (self._t, int(line), int(width)), report)
 
-    def tune(self, hz, ch=0):
-        """Timed tune (needs ``dev.stage_hop_table`` first). Reports its hop
-        edge itself."""
+    def tune(self, hz, ch=0, report=False):
+        """Timed tune (needs ``dev.stage_hop_table`` first). On the ADRV9009 a
+        tune reports its hop edge itself; an AD936x FastLock tune reports only
+        with ``report=True``."""
         return self._s._queue(get_lib().datax_sched_queue_tune,
-                              (self._t, int(ch), int(hz)), False, tune=True)
+                              (self._t, int(ch), int(hz)), report, tune=True)
 
 
 class Scheduler:

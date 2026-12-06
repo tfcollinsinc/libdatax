@@ -18,6 +18,7 @@ def test_normalize_image():
     assert ht.normalize_image("") == "stock"
     assert ht.normalize_image("hopcap-sfp") == "hopcap-sfp"
     assert ht.normalize_image("timed-dma") == "timed-dma"
+    assert ht.normalize_image("adrv9361") == "adrv9361"
     with pytest.raises(ValueError, match="DATAX_HW_IMAGE"):
         ht.normalize_image("sfp")
 
@@ -53,6 +54,14 @@ def test_normalize_pps():
     ("timed-dma", ["p3b", "needs_tx"], False),
     ("timed-dma", [], False),
     ("hopcap-sfp", ["p3b", "needs_tx"], True),
+    ("adrv9361", ["fastlock"], False),
+    ("adrv9361", ["p3a"], True),
+    ("adrv9361", ["p3b"], True),
+    ("adrv9361", ["needs_tx"], False),
+    ("adrv9361", [], False),
+    ("stock", ["fastlock"], True),
+    ("hopcap-sfp", ["fastlock"], True),
+    ("timed-dma", ["fastlock"], True),
 ])
 def test_image_skip_reason(image, marks, skipped):
     assert (ht.image_skip_reason(image, marks) is not None) == skipped

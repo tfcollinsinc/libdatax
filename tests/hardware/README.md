@@ -13,7 +13,7 @@ runs `pytest tests/hardware --collect-only -q` to prove it collects.
     pip install -e . numpy pytest
     python -m pytest tests/hardware -v
 
-    export DATAX_HW_IMAGE=timed-dma                    # or hopcap-sfp, or stock (default)
+    export DATAX_HW_IMAGE=timed-dma                    # or hopcap-sfp, adrv9361, or stock (default)
     export DATAX_HW_PPS=internal                       # or none (see below)
     export DATAX_HW_IMAGE_HASHES="BOOT.BIN=<sha256>"   # optional, copied to the evidence
 
@@ -42,12 +42,21 @@ Notes:
 `DATAX_HW_IMAGE` names the PL image (the boot sets are pinned by hash in
 `images.json`). Markers decide what runs where:
 
-| Marker | `stock` | `hopcap-sfp` | `timed-dma` |
-|---|---|---|---|
-| (none: P2 RX smoke) | runs | runs | runs |
-| `needs_tx` (one-shot and cyclic TX, digital loopback) | runs | skips: TX DMA feeds vrt49's deframer | runs: stock TX DMA restored |
-| `p3a` (`test_hw_timed.py`, `test_hw_mcs.py`) | skips | runs | runs |
-| `p3b` (`test_hw_timed_stream.py`) | skips | skips | runs |
+| Marker | `stock` | `hopcap-sfp` | `timed-dma` | `adrv9361` |
+|---|---|---|---|---|
+| (none: P2 RX smoke) | runs | runs | runs | runs |
+| `needs_tx` (one-shot and cyclic TX, digital loopback) | runs | skips: TX DMA feeds vrt49's deframer | runs: stock TX DMA restored | runs |
+| `p3a` (`test_hw_timed.py`, `test_hw_mcs.py`) | skips | runs | runs | skips: ZU11EG FHM suite |
+| `p3b` (`test_hw_timed_stream.py`) | skips | skips | runs | skips |
+| `fastlock` (`test_hw_fastlock.py`) | skips | skips | skips | runs |
+
+`adrv9361` is hopcap's ADRV9361-Z7035 image on lablp (Tick `gpio_out[2:0]` on
+CTRL_IN[3:1], plus the vrt49 SFP framer; datax_sdk_sdr#61 option B). Its boot
+set is not pinned in `images.json` yet. `test_hw_fastlock.py` checks the
+FastLock capability, the Fast Lock Setup registers (0x25A/0x29A) through
+`direct_reg_access`, the `-EBUSY` and reserved-line rules, one reported tune on
+time, and that closing a context restores the driver's pin-control switches.
+The RF-measured hop settle is datax_sdk_sdr#12.
 
 `timed-dma` is hopcap's `timed-dma` profile: the hopcap-sfp image plus Tick's
 RX and TX DMA gates, the RX capture tagger and chip B's FHM pin, with the
