@@ -244,11 +244,24 @@ static void iio_src_cancel(void *h)
 	iio_buffer_stream_cancel(s->bs);
 }
 
+#ifdef DATAX_HAVE_IIO_BYTES_USED
+static long iio_src_bytes_used(void *h, unsigned int i)
+{
+	struct datax_stream *s = h;
+	size_t n = iio_block_get_bytes_used(s->blocks[i]);
+
+	return n > LONG_MAX ? LONG_MAX : (long)n;
+}
+#endif
+
 const struct datax_stream_src_ops datax_stream_iio_src = {
 	.open = iio_src_open, .close = iio_src_close, .data = iio_src_data,
 	.enqueue = iio_src_enqueue, .dequeue = iio_src_dequeue,
 	.start = iio_src_start, .stop = iio_src_stop, .cancel = iio_src_cancel,
 	.status = NULL,
+#ifdef DATAX_HAVE_IIO_BYTES_USED
+	.bytes_used = iio_src_bytes_used,
+#endif
 };
 
 /* Free the blocks and close the buffer. Queued blocks are cancelled first. */
@@ -755,7 +768,9 @@ void datax_stream_destroy(struct datax_stream *s)
 }
 
 /*
- * RX block 0 of a timed stream is at cur and the opening ran on time: parse
+ * The first block of an opening of the RX gate is at cur: block 0 of a
+ * timed stream (the opening ran on time), or the block after one the DMA
+ * ended early (the gate closed, then a later opening began a block). Parse
  * the capture tag at its front. A tag that parses is stripped (strip_frames
  * whole frames, which is also what keeps a rejected tag's frames out of the
  * data) and anchors the timestamps only if datax_tag_anchors says so; one
@@ -773,7 +788,7 @@ static void rx_block0_tag(struct datax_stream *s)
 	if (!p || s->strip_frames >= s->blk_samples || tb > bb) {
 		why = "no room for it in the block";
 	} else if (datax_tag_parse(p, tb < 32 ? tb : 32, &t)) {
-		datax_error_set(ctx, SUB, "recv: block 0 of the timed start on %s carries no "
+		datax_error_set(ctx, SUB, "recv: the first block of an opening on %s carries no "
 				"capture tag (bad length, magic or version): its timestamps are unknown",
 				iio_name(s));
 		s->stats.tag_errors++;
@@ -791,9 +806,27 @@ static void rx_block0_tag(struct datax_stream *s)
 	}
 	if (s->fs == 0)
 		why = "the sample rate could not be read";
-	datax_error_set(ctx, SUB, "recv: capture tag of block 0 on %s ignored (%s): its "
-			"timestamps are unknown", iio_name(s), why);
+	datax_error_set(ctx, SUB, "recv: capture tag of the first block of an opening on %s "
+			"ignored (%s): its timestamps are unknown", iio_name(s), why);
 	s->stats.tag_errors++;
+}
+
+/*
+ * The bytes of the block just taken that the DMA filled (blk_end, whole
+ * frames), from the source's bytes_used: the block size when the source
+ * cannot tell (no op, or libiio without iio_block_get_bytes_used) or
+ * reports more. A block that ends early counts in stats.short_blocks.
+ */
+static void rx_block_used(struct datax_stream *s)
+{
+	size_t bb = block_bytes(s);
+	long used = s->src->bytes_used ? s->src->bytes_used(s->src_h, s->cur) : -ENOSYS;
+
+	s->blk_end = bb;
+	if (used >= 0 && (size_t)used < bb) {
+		s->blk_end = (size_t)used / s->frame_bytes * s->frame_bytes;
+		s->stats.short_blocks++;
+	}
 }
 
 /* The block just taken (rx_take): its stripped front, valid frames and the
@@ -803,13 +836,27 @@ static void rx_block0_tag(struct datax_stream *s)
  * status check) makes the timestamps unknown until the next start_at. */
 static void rx_block_meta(struct datax_stream *s)
 {
+	size_t filled;
+
 	s->blk_strip = 0;
 	s->blk_ts = 0;
 	s->blk_valid = s->blk_samples;
-	if (!s->timed || !s->strip_frames)
-		return;
-	if (s->blk == 0)
+	s->blk_opening = s->blk == 0 || s->short_prev;
+	rx_block_used(s);
+	if (s->timed && s->strip_frames && s->blk_opening) {
+		/* A later opening is timed from its own tag, or not at all. */
+		if (s->blk) {
+			s->anchored = false;
+			s->blk_base = s->blk;
+		}
 		rx_block0_tag(s);
+	}
+	/* A block the DMA ended early holds only its filled frames. */
+	filled = s->blk_end / s->frame_bytes;
+	if (filled < s->blk_strip)
+		s->blk_strip = (unsigned int)filled;
+	if (s->blk_valid > filled - s->blk_strip)
+		s->blk_valid = filled - s->blk_strip;
 }
 
 /*
@@ -838,6 +885,19 @@ static void rx_block_defer(struct datax_stream *s)
 	}
 }
 
+/*
+ * Last: a block taken after one the DMA ended early (a gate closed
+ * mid-block) starts a later opening of the gate, so it does not follow the
+ * previous block in time: it reads discontinuous. Its time comes from its
+ * own capture tag (rx_block_meta, rx_block_time).
+ */
+static void rx_block_follow(struct datax_stream *s)
+{
+	if (s->short_prev)
+		s->disc_pending = true;
+	s->short_prev = s->blk_end < block_bytes(s);
+}
+
 /* After the status check: the block's time, and the count of blocks. */
 static void rx_block_time(struct datax_stream *s)
 {
@@ -845,10 +905,13 @@ static void rx_block_time(struct datax_stream *s)
 
 	if (!s->timed || !s->strip_frames)
 		return;
+	/* A later opening restarts the count from its own tag. */
+	if (s->blk_opening && s->blk)
+		s->unknown = false;
 	if (s->disc_pending)
 		s->unknown = true;
 	if (s->anchored && !s->unknown) {
-		n = 1 + s->blk * s->blk_samples + s->blk_strip;
+		n = 1 + (s->blk - s->blk_base) * s->blk_samples + s->blk_strip;
 		s->blk_ts = datax_devtime_from_hw(s->dev, s->anchor_hw +
 						  datax_frames_to_ticks(n, s->fs, s->tick_hz));
 	}
@@ -901,7 +964,8 @@ static int rx_take(struct datax_stream *s, int timeout_ms, long long deadline,
 							verb, iio_name(s));
 			/* Timed, past block 0: the lost block's samples shift
 			 * every later block, so the timestamps are unknown
-			 * until the next start_at. Before block 0 a re-arm is
+			 * until the next start_at (or the tag of a later
+			 * opening of the gate). Before block 0 a re-arm is
 			 * routine (the gate is closed until T), and a lost
 			 * tag block is already unanchored. */
 			if (s->timed && s->blk > 0) {
@@ -948,6 +1012,7 @@ hold:
 		datax_stream_status_check(s, false);
 		rx_block_defer(s);
 		rx_block_time(s);
+		rx_block_follow(s);
 		return 0;
 	}
 }
@@ -1060,17 +1125,22 @@ int datax_stream_recv(struct datax_stream *s, void *dst, size_t samples,
 		src = s->src->data(s->src_h, s->cur);
 		if (!src)
 			return done ? (int)done : datax_stream_fail_iio(s, -EIO, "recv: mapping a block");
-		n = (bb - s->cur_off) / s->frame_bytes;
+		n = (s->blk_end - s->cur_off) / s->frame_bytes;
 		if (n > samples - done)
 			n = samples - done;
 		memcpy((unsigned char *)dst + done * s->frame_bytes,
 		       src + s->cur_off, n * s->frame_bytes);
 		done += n;
 		s->cur_off += n * s->frame_bytes;
-		if (s->cur_off == bb) {
+		if (s->cur_off == s->blk_end) {
+			bool ended_early = s->blk_end < bb;
+
+			s->cur_off = bb;  /* drained */
 			ret = requeue(s);
-			if (ret)
-				return (int)done; /* retried at the next call */
+			if (ret)   /* retried at the next call */
+				return done ? (int)done : ret;
+			if (ended_early && done)
+				return (int)done;
 		}
 	}
 	return (int)done;

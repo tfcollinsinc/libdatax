@@ -29,6 +29,25 @@ else()
   set(DATAX_IIO_RPATH "")
 endif()
 
+# Short RX blocks (libdatax#39): libiio builds with iio_block_get_bytes_used()
+# (tfcollins/libiio#8) report how much of a dequeued RX block the DMA filled.
+# Without it every RX block is taken as full, as before.
+include(CheckSymbolExists)
+include(CMakePushCheckState)
+cmake_push_check_state(RESET)
+if(DATAX_LIBIIO_SOURCE AND DATAX_LIBIIO_BUILD)
+  set(CMAKE_REQUIRED_INCLUDES ${DATAX_LIBIIO_SOURCE}/include ${DATAX_LIBIIO_BUILD})
+  set(CMAKE_REQUIRED_LIBRARIES ${DATAX_LIBIIO_BUILD}/libiio.so)
+else()
+  set(CMAKE_REQUIRED_INCLUDES ${IIO_INCLUDE_DIRS})
+  set(CMAKE_REQUIRED_LINK_OPTIONS ${IIO_LDFLAGS})
+endif()
+check_symbol_exists(iio_block_get_bytes_used "iio/iio.h" DATAX_HAVE_IIO_BYTES_USED)
+cmake_pop_check_state()
+if(DATAX_HAVE_IIO_BYTES_USED)
+  target_compile_definitions(iio_dep INTERFACE DATAX_HAVE_IIO_BYTES_USED=1)
+endif()
+
 find_package(Threads REQUIRED)
 
 set(DATAX_SOURCES

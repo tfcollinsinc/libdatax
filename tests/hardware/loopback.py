@@ -309,7 +309,7 @@ class StatsC(C.Structure):
     _fields_ = [("enabled", C.c_bool), ("blocks_done", C.c_ulonglong),
                 ("overflows", C.c_ulonglong), ("underflows", C.c_ulonglong),
                 ("status_polls", C.c_ulonglong), ("overflow_detect", C.c_bool),
-                ("tag_errors", C.c_ulonglong)]
+                ("tag_errors", C.c_ulonglong), ("short_blocks", C.c_ulonglong)]
 
 
 def stream_stats(stream):

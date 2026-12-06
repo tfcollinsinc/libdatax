@@ -237,6 +237,10 @@ void datax_stream_timed_reset(struct datax_stream *s)
 	s->blk_strip = 0;
 	s->blk_ts = 0;
 	s->blk_valid = 0;
+	s->blk_end = 0;
+	s->short_prev = false;
+	s->blk_opening = false;
+	s->blk_base = 0;
 	s->fail_detail[0] = '\0';
 	pthread_mutex_unlock(&s->tmu);
 }

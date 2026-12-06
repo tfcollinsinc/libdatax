@@ -97,6 +97,25 @@ if(DATAX_LIBIIO_BUILD)
       ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD};DATAX_TEST_MODE=${mode}"
       TIMEOUT 60)
   endforeach()
+  # Short RX blocks through iiod (libdatax#39): only against a libiio with
+  # iio_block_get_bytes_used() (tfcollins/libiio#8), whose iiod-emu ends the
+  # block at the end of the data file early under IIO_EMU_RX_SHORT_EOF.
+  if(DATAX_HAVE_IIO_BYTES_USED)
+    add_executable(test_stream_rx_short test_stream_rx_short.c)
+    target_link_libraries(test_stream_rx_short PRIVATE datax iio_dep)
+    target_include_directories(test_stream_rx_short PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_options(test_stream_rx_short PRIVATE ${DATAX_WARNINGS})
+    target_compile_definitions(test_stream_rx_short PRIVATE _POSIX_C_SOURCE=200809L)
+    foreach(mode recv get_block)
+      add_test(NAME test_stream_rx_short_${mode}
+        COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu_pattern.sh
+                ${PROJECT_SOURCE_DIR}/tests/emu/ad936x.xml cf-ad9361-lpc 1 0
+                $<TARGET_FILE:test_stream_rx_short> ${mode})
+      set_tests_properties(test_stream_rx_short_${mode} PROPERTIES
+        ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD};IIO_EMU_RX_SHORT_EOF=1"
+        TIMEOUT 60)
+    endforeach()
+  endif()
   # Destroying a started stream and destroying the context under a live
   # stream must not leak: run that group under valgrind when it is on PATH.
   if(VALGRIND)
@@ -453,7 +472,10 @@ if(DATAX_LIBIIO_BUILD)
     test_gate_guard_margin_late test_gate_cancelled_by_stop
     test_start_at_commit_fail_destroy test_start_at_commit_fail_retry
     test_lost_block_unknown_timestamps test_no_timestamp_cap_no_tag
-    test_start_at_refeed_fail_undone)
+    test_start_at_refeed_fail_undone
+    test_short_block_recv_untimed test_short_block_get_block
+    test_short_block_timed_reopening_tag test_short_block_late_reopening_unknown
+    test_no_tlast_blocks_whole)
   foreach(tt ${DATAX_STREAM_TIMED_TESTS})
     add_test(NAME stream_timed_${tt}
       COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh

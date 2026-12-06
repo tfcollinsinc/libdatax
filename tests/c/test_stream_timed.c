@@ -390,13 +390,14 @@ static bool gate_bit(struct fx *x, unsigned int bit)
 
 /* Write an execute-now STREAM_GATE straight to the fake (a foreign Tick
  * user, or a process that crashed with the gate closed). */
-static void foreign_gate(struct fx *x, unsigned int bit, unsigned int level)
+static void foreign_gate_at(struct fx *x, unsigned int bit, unsigned int level,
+			    unsigned long long ts, uint32_t flags)
 {
 	struct datax_tick_descriptor d = {
 		.version = DATAX_TICK_DESC_VERSION, .size_bytes = DATAX_TICK_DESC_SIZE,
 		.command_id = DATAX_TICK_COMMAND_ID_STREAM_GATE,
 		.target_id = (uint16_t)(DATAX_TICK_TARGET_FAMILY_STREAM_GATE | bit),
-		.timestamp_ticks = 0, .flags = DATAX_TICK_FLAG_LATE_EXECUTE_NOW,
+		.timestamp_ticks = ts, .flags = flags,
 		.sequence_id = 0x7ffffff0u, .args = { bit, level, 0, 0 },
 	};
 	unsigned char b[48];
@@ -411,6 +412,11 @@ static void foreign_gate(struct fx *x, unsigned int bit, unsigned int level)
 		n += (size_t)snprintf(csv + n, sizeof(csv) - n, "%s%u", i ? "," : "", w);
 	}
 	CHECK(fake_tick_write(x->f, "command_descriptor", csv) == 0);
+}
+
+static void foreign_gate(struct fx *x, unsigned int bit, unsigned int level)
+{
+	foreign_gate_at(x, bit, level, 0, DATAX_TICK_FLAG_LATE_EXECUTE_NOW);
 }
 
 /* One RX block of 1 channel by recv. tagged: block 0 of a start_at, whose
@@ -2513,6 +2519,7 @@ static void test_start_at_refeed_fail_undone(void)
 	unsigned long long T;
 	int16_t b[8];
 
+
 	fx_open(&x, true);
 	rx = stream(&x, DATAX_RX, 0x1, false);
 	tx = stream(&x, DATAX_TX, 0x1, false);
@@ -2534,6 +2541,206 @@ static void test_start_at_refeed_fail_undone(void)
 	CHECK(datax_stream_start_at(rx, T) == 0);
 	CHECK(datax_stream_stop(rx) == 0);
 	(void)datax_stream_stop(tx);
+	fx_close(&x);
+}
+
+/* ---- short RX blocks (libdatax#39): an AXIS-source DMA ends a block early
+ * when the RX gate closes (fake_dma_set_rx_tlast) ---- */
+
+/* Close the RX gate now (forced open by start: mode 0) and open it again,
+ * on time, at the frame edge about `gap` frames later. Returns the
+ * opening's tick; the clock is past it. */
+static unsigned long long rx_gap(struct fx *x, unsigned long long gap)
+{
+	unsigned long long t = now(x) + gap * FT;
+
+	t += (FT - t % FT) % FT;
+	foreign_gate(x, x->rxl, 0);
+	foreign_gate(x, x->rxm, 1);              /* closed */
+	foreign_gate_at(x, x->rxl, 1, t, DATAX_TICK_FLAG_LATE_DROP);
+	settle(x);
+	fake_tick_advance(x->f, t + FT - now(x));
+	settle(x);
+	return t;
+}
+
+/* recv up to max frames of 1 channel: their count, consecutive indices. */
+static int recv_upto(struct datax_stream *s, size_t max, struct datax_block_info *info,
+		     uint64_t *first)
+{
+	static int16_t buf[4 * BS * 2];
+	int n = datax_stream_recv(s, buf, max, info, 3000);
+
+	CHECK(n > 0);
+	*first = fake_dma_frame_index(&buf[0]);
+	for (int k = 0; k < n; k++)
+		CHECK(fake_dma_frame_index(&buf[2 * k]) == *first + (uint64_t)k);
+	return n;
+}
+
+static void test_short_block_recv_untimed(void)
+{
+	struct fx x;
+	struct datax_stream *s;
+	struct datax_block_info info;
+	struct datax_internal_stream_stats st;
+	uint64_t a, b;
+	int n, m;
+
+	fx_open(&x, true);
+	fake_dma_set_rx_tlast(x.d, true);
+	s = stream(&x, DATAX_RX, 0x1, false);
+	CHECK(datax_stream_start(s) == 0);
+	fake_tick_advance(x.f, (BS / 2) * FT);
+	rx_gap(&x, 50);
+	fake_tick_advance(x.f, 3 * BS * FT);
+	/* recv stops at the end of the short block: never across the gap */
+	n = recv_upto(s, 3 * BS, &info, &a);
+	CHECK(n > 0 && n < (int)BS);
+	CHECK(info.valid_samples == (size_t)n && !info.discontinuous);
+	CHECK(info.timestamp_ticks == 0);
+	/* the next block starts the second opening */
+	m = recv_upto(s, BS, &info, &b);
+	CHECK(m == (int)BS);
+	CHECK(info.discontinuous && info.valid_samples == BS);
+	CHECK(b > a + (uint64_t)n + 1);          /* the gap (and the cpack drop) */
+	/* and the one after it follows it */
+	m = recv_upto(s, BS, &info, &a);
+	CHECK(m == (int)BS && a == b + BS && !info.discontinuous);
+	CHECK(datax_internal_stream_stats(s, &st) == 0 && st.short_blocks == 1);
+	CHECK(datax_stream_stop(s) == 0);
+	fx_close(&x);
+}
+
+static void test_short_block_get_block(void)
+{
+	struct fx x;
+	struct datax_stream *s;
+	struct datax_block_info info;
+	void *p;
+	uint64_t a;
+	size_t n;
+
+	fx_open(&x, true);
+	fake_dma_set_rx_tlast(x.d, true);
+	s = stream(&x, DATAX_RX, 0x1, false);
+	CHECK(datax_stream_start(s) == 0);
+	fake_tick_advance(x.f, (BS / 2) * FT);
+	rx_gap(&x, 50);
+	fake_tick_advance(x.f, 3 * BS * FT);
+	CHECK(datax_stream_get_block(s, &p, &info, 3000) == 0);
+	n = info.valid_samples;
+	CHECK(n > 0 && n < BS && !info.discontinuous);
+	a = fake_dma_frame_index(p);
+	for (size_t k = 0; k < n; k++)
+		CHECK(fake_dma_frame_index((int16_t *)p + 2 * k) == a + k);
+	CHECK(datax_stream_put_block(s, p) == 0);
+	CHECK(datax_stream_get_block(s, &p, &info, 3000) == 0);
+	CHECK(info.valid_samples == BS && info.discontinuous);
+	CHECK(fake_dma_frame_index(p) > a + n + 1);
+	CHECK(datax_stream_put_block(s, p) == 0);
+	CHECK(datax_stream_stop(s) == 0);
+	fx_close(&x);
+}
+
+/* Timed: block 1 ends early. Its timestamp holds (it follows block 0). The
+ * next block starts a later opening: it carries that opening's tag, which
+ * is stripped and times it and the blocks after it. */
+static void test_short_block_timed_reopening_tag(void)
+{
+	struct fx x;
+	struct datax_stream *s;
+	struct datax_block_info info;
+	struct datax_internal_stream_stats st;
+	unsigned long long T, T2;
+	uint64_t a;
+	int n;
+
+	fx_open(&x, true);
+	fake_dma_set_rx_tlast(x.d, true);
+	s = stream(&x, DATAX_RX, 0x1, false);
+	T = at(&x, 20);
+	CHECK(datax_stream_start_at(s, T) == 0);
+	step_to(&x, T + (BS + BS / 2) * FT, 1 * MS);
+	T2 = rx_gap(&x, 50);
+	step_to(&x, now(&x) + 3 * BS * FT, 1 * MS);
+	recv_block(&x, s, &info, true);
+	CHECK(info.timestamp_ticks == T + 9 * FT && !info.discontinuous);
+	n = recv_upto(s, BS, &info, &a);
+	CHECK(n > 0 && n < (int)BS && info.valid_samples == (size_t)n);
+	CHECK(a == T / FT + 1 + BS);
+	CHECK(info.timestamp_ticks == T + (1 + BS) * FT && !info.discontinuous);
+	/* the opening at T2: cpack drop, then 8 tag frames stripped */
+	n = recv_upto(s, BS - 8, &info, &a);
+	CHECK(n == (int)(BS - 8) && info.valid_samples == BS - 8);
+	CHECK(info.discontinuous);
+	CHECK(a == T2 / FT + 1 + 8);
+	CHECK(info.timestamp_ticks == T2 + 9 * FT);
+	n = recv_upto(s, BS, &info, &a);
+	CHECK(n == (int)BS && !info.discontinuous);
+	CHECK(a == T2 / FT + 1 + BS && info.timestamp_ticks == T2 + (1 + BS) * FT);
+	CHECK(datax_internal_stream_stats(s, &st) == 0);
+	CHECK(st.short_blocks == 1 && st.tag_errors == 0);
+	CHECK(datax_stream_stop(s) == 0);
+	fx_close(&x);
+}
+
+/* A later opening whose tag does not anchor (it ran late) leaves its blocks
+ * untimed, with the tag still stripped and counted. */
+static void test_short_block_late_reopening_unknown(void)
+{
+	struct fx x;
+	struct datax_stream *s;
+	struct datax_block_info info;
+	struct datax_internal_stream_stats st;
+	unsigned long long T;
+	uint64_t a;
+	int n;
+
+	fx_open(&x, true);
+	fake_dma_set_rx_tlast(x.d, true);
+	s = stream(&x, DATAX_RX, 0x1, false);
+	T = at(&x, 20);
+	CHECK(datax_stream_start_at(s, T) == 0);
+	step_to(&x, T + (BS + BS / 2) * FT, 1 * MS);
+	foreign_gate(&x, x.rxl, 0);
+	foreign_gate(&x, x.rxm, 1);
+	settle(&x);
+	fake_tick_advance(x.f, 50 * FT);
+	foreign_gate(&x, x.rxl, 1);            /* execute-now: a late opening */
+	step_to(&x, now(&x) + 3 * BS * FT, 1 * MS);
+	recv_block(&x, s, &info, true);
+	n = recv_upto(s, BS, &info, &a);
+	CHECK(n > 0 && n < (int)BS && info.timestamp_ticks != 0);
+	n = recv_upto(s, BS - 8, &info, &a);
+	CHECK(n == (int)(BS - 8) && info.discontinuous && info.timestamp_ticks == 0);
+	n = recv_upto(s, BS, &info, &a);
+	CHECK(n == (int)BS && info.timestamp_ticks == 0);
+	CHECK(datax_internal_stream_stats(s, &st) == 0 && st.tag_errors == 1);
+	CHECK(datax_stream_stop(s) == 0);
+	fx_close(&x);
+}
+
+/* A FIFO-source DMA (no tlast) reports every block whole: nothing changes. */
+static void test_no_tlast_blocks_whole(void)
+{
+	struct fx x;
+	struct datax_stream *s;
+	struct datax_block_info info;
+	struct datax_internal_stream_stats st;
+	uint64_t a;
+
+	fx_open(&x, true);
+	s = stream(&x, DATAX_RX, 0x1, false);
+	CHECK(datax_stream_start(s) == 0);
+	fake_tick_advance(x.f, (BS / 2) * FT);
+	rx_gap(&x, 50);
+	fake_tick_advance(x.f, 3 * BS * FT);
+	CHECK(recv_n(s, BS / 4, 1, &info) > 0);
+	CHECK(info.valid_samples == BS);
+	(void)a;
+	CHECK(datax_internal_stream_stats(s, &st) == 0 && st.short_blocks == 0);
+	CHECK(datax_stream_stop(s) == 0);
 	fx_close(&x);
 }
 
@@ -2596,6 +2803,11 @@ static const struct { const char *name; void (*fn)(void); } tests[] = {
 	T_(test_untimed_ts_zero),
 	T_(test_zero_copy_block0),
 	T_(test_soft_offset_timestamps),
+	T_(test_short_block_recv_untimed),
+	T_(test_short_block_get_block),
+	T_(test_short_block_timed_reopening_tag),
+	T_(test_short_block_late_reopening_unknown),
+	T_(test_no_tlast_blocks_whole),
 #undef T_
 };
 

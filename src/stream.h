@@ -103,6 +103,16 @@ struct datax_stream {
 	unsigned int blk_strip;
 	unsigned long long blk_ts;
 	size_t blk_valid;
+	/* blk_end: bytes of the block at cur the DMA filled (whole frames; the
+	 * block size unless it ended early). short_prev: the block taken before
+	 * it ended early, so this one does not follow it in time. */
+	size_t blk_end;
+	bool short_prev;
+	/* blk_opening: the block at cur is the first of an opening of the
+	 * gate (block 0, or the one after a block that ended early). blk_base:
+	 * blk of the first block of the opening the timestamps count from. */
+	bool blk_opening;
+	unsigned long long blk_base;
 	void **lent_ptr;
 };
 

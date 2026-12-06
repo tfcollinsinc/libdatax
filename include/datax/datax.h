@@ -151,7 +151,15 @@ struct datax_stream_config {
  *    re-armed one. From the discontinuity on, every block of that release
  *    reads discontinuous with timestamp_ticks = 0, until the next start_at.
  *  - valid_samples: frames in the block; block 0 of a timed RX release is
- *    short by the stripped capture tag.
+ *    short by the stripped capture tag, and an RX block the DMA ended early
+ *    (a gate closed mid-block; needs libiio with iio_block_get_bytes_used)
+ *    holds only the frames it filled.
+ * A block after one that ended early starts a later opening of the gate: it
+ * reads discontinuous. On a timed RX stream it carries that opening's capture
+ * tag, stripped like block 0's, and the timestamps restart from it (from an
+ * earlier overflow too); a tag that does not anchor leaves them unknown until
+ * the next opening or start_at. recv returns at the end of a block that ended
+ * early, so one call never joins samples across that gap.
  */
 struct datax_block_info {
 	unsigned long long timestamp_ticks; /* first delivered sample; 0 = unknown */
