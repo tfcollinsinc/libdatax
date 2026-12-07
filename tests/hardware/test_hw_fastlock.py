@@ -107,7 +107,11 @@ def test_reserved_profile_lines(dev):
 
 def test_hop_sequence_on_time(dev, hw_ctx, record):
     """Every profile, 1 ms apart, then back to profile 0; the last tune
-    reports. Pin select must still be on afterwards (nothing rewrote it)."""
+    reports. Pin select must still be on afterwards (nothing rewrote it).
+    late_count is cumulative since the bitstream loaded, so the hops must
+    not raise it: compare against a baseline taken first (lablp run 4 read
+    an absolute 5 left over from earlier work)."""
+    late0 = ht.tick_attr(hw_ctx, "late_count")
     dev.stage_hop_table(TABLE)
     s = dev.scheduler
     t0 = dev.time.now + ms(dev, 200)
@@ -125,7 +129,10 @@ def test_hop_sequence_on_time(dev, hw_ctx, record):
     rx, tx = setup_regs(hw_ctx)
     assert rx & (D1 | D0) == D1 | D0 and tx & (D1 | D0) == D1 | D0
     record("tick_counters", ht.tick_counters(hw_ctx))
-    assert ht.tick_attr(hw_ctx, "late_count") in (None, 0)
+    late1 = ht.tick_attr(hw_ctx, "late_count")
+    record("late_count_around", {"before": late0, "after": late1})
+    if late0 is not None and late1 is not None:
+        assert late1 == late0, f"late_count rose by {late1 - late0} during the hops"
 
 
 def test_spacing_refused(dev):
