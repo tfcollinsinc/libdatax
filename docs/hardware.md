@@ -53,7 +53,8 @@ known-bad.
   sets pinned by SHA-256 in `tests/hardware/images.json` (`stock` for P2,
   `hopcap-sfp` for P3a, `timed-dma` for P3b with P2 and P3a as its
   regression). The files live on the lab runner, not in this
-  repository, and `scripts/hw/tron-run.sh` refuses any file whose hash differs.
+  repository, and `scripts/hw/tron-run.sh` refuses any file whose hash differs
+  (`scripts/hw/lablp-run.sh` does the same for lablp's runtime-load set).
   There is no public download for them yet.
 - **Never reprogram the PL at runtime.** It kills the JESD links; reboot instead.
 - **Run.** In the lab, dispatch `hw-test.yml` with `place=tron` (`image=all`
@@ -103,6 +104,23 @@ known-bad.
   `DATAX_HW_IMAGE=stock`. The board takes about 3 minutes to boot.
 - **Expected.** 10 passed and 21 skipped (P3a and P3b): the same set as the ZC706. Digital loopback
   (`loopback`=1 on `ad9361-phy`) is bit-exact as RX = TX >> 4.
+- **FastLock (`adrv9361` image).** The AD936x FastLock suite needs hopcap's
+  adrv9361 image: the stock SD card boots, then the bitstream is loaded at
+  runtime through the FPGA manager, the overlay applied and the Tick and vrt49
+  modules inserted (the SD card is never written; a power cycle restores stock
+  Kuiper). The four files are pinned by SHA-256 under `lablp` in
+  `tests/hardware/images.json`. In the lab, dispatch `hw-test.yml` with
+  `place=lablp-adrv9361`, or:
+
+      DATAX_LAB_ARTIFACTS=<dir> DATAX_LAB_COORDINATOR=<coordinator> scripts/hw/lablp-run.sh out/
+
+  It runs `test_hw_fastlock.py` and the caps row with `DATAX_HW_IMAGE=adrv9361`;
+  all of them pass (bench runs 4 to 6, 2026-12-06/07).
+- **Boot.** The place boots through labgrid's JTAG bootstrap (its
+  `ps7-init-tcl`, `fsbl-elf`, `bitstream-path` and `uboot-elf` tags) into
+  U-Boot, which then boots the SD card. With a working card this needs
+  labgrid-plugins #212 (halt the running SD boot before `ps7_init`); without it,
+  `ps7_init` fails with an MMU fault at `0xF8007080`.
 - **Board facts.** The carrier's USB console (CP2103) is powered by the board,
   so it appears only a few seconds after power-on. labgrid-plugins `ec8bf30`
   and later reconnect a console that drops then; older pins fail the first boot
@@ -154,7 +172,12 @@ not mean the board is broken.
   (`adi-lg request --mode uri`). The coordinator's board catalog picks the
   Kuiper image, and the place's own boot strategy boots it. The suite then runs
   against the exported URI with `DATAX_HW_IMAGE=stock`.
-- The `place` input picks one leg (`tron`, `zc706`, `lablp`) or `all`. The
+- **lablp-adrv9361** (also on `hw-nemo`): `scripts/hw/lablp-run.sh` boots
+  lablp the same way, then `scripts/hw/lablp_session.py` loads hopcap's
+  adrv9361 image (`hopcap.lab.lablp` from the `pins.json` hopcap pin) and runs
+  the FastLock suite with `DATAX_HW_IMAGE=adrv9361`. It shares lablp's
+  concurrency group with the Kuiper leg.
+- The `place` input picks one leg (`tron`, `zc706`, `lablp`, `lablp-adrv9361`) or `all`. The
   `image` input picks the tron boot sets: `all` (default, and the schedule:
   `stock`, `hopcap-sfp` then `timed-dma`, scheduled since its rows were
   validated on 2026-12-01), `both` (`stock` then `hopcap-sfp`), or any one of

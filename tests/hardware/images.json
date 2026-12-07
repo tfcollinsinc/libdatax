@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "note": "Boot sets hw-test.yml runs, by SHA-256. The runner host supplies the files under $DATAX_LAB_ARTIFACTS/<place>-<image>/ and scripts/hw/tron-run.sh refuses any file whose hash differs. Changing an image means a new entry here (and new evidence).",
+  "note": "Boot sets hw-test.yml runs, by SHA-256. The runner host supplies the files under $DATAX_LAB_ARTIFACTS/<place>-<image>/ and scripts/hw/tron-run.sh and lablp-run.sh refuse any file whose hash differs. Changing an image means a new entry here (and new evidence).",
   "tron": {
     "stock": {
       "description": "ADRV9009-ZU11EG recovery PL (HDL main 085a6ed7) with the Kuiper 2023_R2 kernel and device tree; P2 streaming incl. TX and digital loopback",
@@ -62,6 +62,26 @@
         "psu_init.tcl": "529576b333b069aaaf159c96a1ece594f1722cdea7a07a3ea5f6d4d0eef5f8f8",
         "Image": "69c3a381e6bf924ce4864abb800abe4bf8f66f90437719f7d4ea8ee922718aa7",
         "system.dtb": "2d42cb5fb8627e4eb882f9c80aebc334519b57802adb407c3b947b73924278f8"
+      }
+    }
+  },
+  "lablp": {
+    "adrv9361": {
+      "description": "hopcap's ADRV9361-Z7035 image (adrv9361 profile: vrt49 adrv9361z7035_vrt49_sfp + Tick at 50 MHz, gpio_out[2:0] on AD9361 CTRL_IN[3:1]), loaded at runtime through the FPGA manager over the SD card's stock Kuiper 2023_R2_P1 (kernel 6.1.70-284114-g2e8908932dfd), which the place's JTAG bootstrap boots; AD936x FastLock timed tunes",
+      "boot": "place lablp: BootFPGASoCTFTP JTAG bootstrap (U-Boot) then SD autoboot; the SD card is never written and a power cycle restores stock Kuiper",
+      "files": {
+        "system_top.bin": "b0e9f305f13c7d0740484b3be6b98f9e1f010d1aecb8ecaa413cd50014c4a309",
+        "hopcap.dtbo": "96f73212e4fe3746066439bef02937bfa70bf63870de208f2131cc6841067ee8",
+        "axi_timed_command_scheduler.ko": "51c4536dcb3a4cf49de28cf33f3b8791f29cdefa2b14d832028d145081c60399",
+        "iio-vrt49-buffer.ko": "37e20d2ca10435bdd248e8c2150ea33e3d7e27364952caccd76b59e80e4e7a54"
+      },
+      "provenance": {
+        "hopcap": {
+          "revision": "d724b57be4f82c39f420c083d04ee5cd0d19b25c",
+          "ci_run": 46405892854,
+          "note": "system_top.bin and hopcap.dtbo from that run's lablp-hop-evidence artifact; the two modules were built for the same kernel on nemo and are byte-identical to what that run pushed; the runtime-load script comes from the hopcap pin in pins.json (sha256 6485a0b9...0767 at both)"
+        },
+        "validated": "libdatax FastLock bench runs 4-6 on lablp (2026-12-06/07; run 6 at 3eaccef: all FastLock tests and the caps row passed)"
       }
     }
   }

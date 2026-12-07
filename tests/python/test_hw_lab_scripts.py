@@ -101,3 +101,33 @@ def test_tron_scripts_and_workflow_know_timed_dma():
     assert "(env.IMAGE == 'all' || env.IMAGE == 'timed-dma')" in wf
     on = wf[wf.index("\non:"):wf.index("\npermissions:")]
     assert "pull_request" not in on and "push" not in on
+
+
+def test_images_json_pins_the_lablp_runtime_load_set():
+    """lablp-run.sh verifies these four files and lablp_session.py loads exactly them."""
+    e = json.loads((ROOT / "tests" / "hardware" / "images.json").read_text())["lablp"]
+    assert set(e) == {"adrv9361"}
+    files = e["adrv9361"]["files"]
+    assert set(files) == {"system_top.bin", "hopcap.dtbo", "axi_timed_command_scheduler.ko",
+                          "iio-vrt49-buffer.ko"}
+    assert all(len(h) == 64 and int(h, 16) >= 0 for h in files.values())
+    session = (ROOT / "scripts" / "hw" / "lablp_session.py").read_text()
+    assert all(f'"{name}"' in session for name in files)
+    assert len(e["adrv9361"]["provenance"]["hopcap"]["revision"]) == 40
+
+
+def test_lablp_leg_runs_the_fastlock_suite_on_the_adrv9361_image():
+    """The lablp-adrv9361 leg is dispatch/schedule only like the rest of hw-test.yml,
+    shares lablp's concurrency group with the Kuiper leg, and runs with
+    DATAX_HW_IMAGE=adrv9361 so the fastlock tests do not skip."""
+    wf = (ROOT / ".github" / "workflows" / "hw-test.yml").read_text()
+    assert "options: [all, tron, zc706, lablp, lablp-adrv9361]" in wf
+    assert 'scripts/hw/lablp-run.sh "$OUT"' in wf
+    leg = wf[wf.index("\n  lablp-adrv9361:"):]
+    assert "group: libdatax-hw-lablp" in leg
+    assert "group: libdatax-hw-${{ matrix.name }}" in wf   # the Kuiper lablp leg's group
+    run = (ROOT / "scripts" / "hw" / "lablp-run.sh").read_text()
+    assert "image=adrv9361" in run and 'DATAX_HW_IMAGE="$image"' in run
+    assert "--part adrv9361z7035 --carrier adrv1crr-fmc --mode uri" in run
+    session = (ROOT / "scripts" / "hw" / "lablp_session.py").read_text()
+    assert "tests/hardware/test_hw_fastlock.py" in session

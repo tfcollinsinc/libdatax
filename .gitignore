@@ -6,3 +6,4 @@ build-*/
 __pycache__/
 *.egg-info/
 evidence.json
+hopcap-src/
