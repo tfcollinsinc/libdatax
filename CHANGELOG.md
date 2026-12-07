@@ -40,6 +40,9 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
   `tests/hardware/images.json`) and runs the FastLock suite. `pins.json`:
   hopcap moves to `2aaaef5` for `hopcap.lab.lablp`, and labgrid-plugins to
   #212 (JTAG boot of a Zynq-7000 whose SD card works).
+- `support.json`: `fastlock-hop` and `sdk-timed` are validated on the
+  ADRV9361-Z7035 by the first green `lablp-adrv9361` leg (run 47901867642,
+  `docs/evidence/ci/2026-12-07-lablp-adrv9361/`).
 
 ## [0.1.0] - Unreleased
 

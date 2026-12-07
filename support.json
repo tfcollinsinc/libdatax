@@ -29,6 +29,20 @@
           "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-11-23-lablp/README.md",
           "note": "stock Kuiper 2023_R2_P1 (labgrid catalog), HDL hdl_2023_r2; digital loopback bit-exact (TX>>4); hw-test.yml kuiper leg (lablp)",
           "workflow": "hw-test.yml"
+        },
+        "fastlock-hop": {
+          "status": "validated",
+          "tier": 2,
+          "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-07-lablp-adrv9361/README.md",
+          "note": "datax timed tunes through AD9361 FastLock pin select (Tick GPIO 0-2 on CTRL_IN[3:1]), RX and TX together: 8-profile table staged, every profile visited 1 ms apart with the reporting tune executed on its requested tick, late_count unchanged, immediate set_frequency -EBUSY while staged, sub-settle spacing -EINVAL; RF settle is datax_sdk_sdr#12. PL: hopcap adrv9361 image (runtime load); hw-test.yml lablp-adrv9361 leg (lablp)",
+          "workflow": "hw-test.yml"
+        },
+        "sdk-timed": {
+          "status": "validated",
+          "tier": 2,
+          "evidence": "https://github.com/tfcollinsinc/libdatax/blob/main/docs/evidence/ci/2026-12-07-lablp-adrv9361/README.md",
+          "note": "C and Python scheduler (commit/flush, reported completions) and device time from Tick on the AD936x; internal 1PPS (external pps_in is datax_sdk_sdr#14). PL: hopcap adrv9361 image (runtime load); hw-test.yml lablp-adrv9361 leg (lablp)",
+          "workflow": "hw-test.yml"
         }
       }
     },
