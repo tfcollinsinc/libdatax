@@ -46,6 +46,7 @@ struct blk {
 	enum bstate st;
 	bool cyclic, tagged;
 	uint8_t hdr[TAG_BYTES];
+	size_t used;                  /* RX: bytes filled (bytes_used) */
 };
 
 struct dir {
@@ -76,6 +77,7 @@ struct fake_dma {
 	uint64_t drop_pending;
 	uint32_t releases, last_tag_count;
 	enum fake_dma_tag_fault fault;
+	bool rx_tlast;                /* a gate close ends the block early */
 	/* TX */
 	bool reading, unf;
 	uint64_t cons;                /* frames consumed since reading began */
@@ -216,6 +218,8 @@ static void rx_complete(struct fake_dma *d)
 
 	if (d->rx_fill < x->bb)
 		memset(b->data + d->rx_fill, 0, x->bb - d->rx_fill);
+	/* Without tlast a partial block is zero-padded and reported whole. */
+	b->used = d->rx_tlast ? d->rx_fill : x->bb;
 	if (b->tagged)
 		memcpy(b->data, b->hdr, x->bb < TAG_BYTES ? x->bb : TAG_BYTES);
 	b->st = B_DONE;
@@ -265,6 +269,9 @@ static bool rx_store(struct fake_dma *d, uint64_t n)
 static void rx_seg(struct fake_dma *d, uint64_t na, uint64_t nb, uint32_t gate)
 {
 	if (!pass(gate, d->cfg.rx_level, d->cfg.rx_mode)) {
+		/* tlast: the gate closing ends the block being filled. */
+		if (d->prev_pass && d->rx_tlast && d->rx.running && d->rx_fill && d->rx.count)
+			rx_complete(d);
 		d->prev_pass = false;
 		d->tag_pending = false;
 		return;
@@ -535,6 +542,22 @@ static void fifo_remove(struct dir *x, unsigned int i)
 	x->count = kept;
 }
 
+static long dma_bytes_used(void *h, bool tx, unsigned int i)
+{
+	struct fake_dma *d = enter(h);
+	struct dir *x = &d->rx;
+	long ret;
+
+	if (tx)
+		ret = -ENOSYS;
+	else if (!x->open || i >= x->nblocks)
+		ret = -EINVAL;
+	else
+		ret = (long)x->blk[i].used;
+	leave(d);
+	return ret;
+}
+
 static int dma_dequeue(void *h, bool tx, unsigned int i, bool nonblock)
 {
 	struct fake_dma *d = h;
@@ -649,10 +672,13 @@ static int dma_status(void *h, bool tx, bool *ovf, bool *unf)
 	static int name##_stop(void *h) { return dma_stop(h, tx); }                        \
 	static void name##_cancel(void *h) { dma_cancel(h, tx); }                          \
 	static int name##_status(void *h, bool *o, bool *u) { return dma_status(h, tx, o, u); } \
+	static long name##_bytes_used(void *h, unsigned int i)                             \
+	{ return dma_bytes_used(h, tx, i); }                                               \
 	const struct datax_stream_src_ops fake_dma_##name##_ops = {                        \
 		.open = name##_open, .close = name##_close, .data = name##_data,           \
 		.enqueue = name##_enqueue, .dequeue = name##_dequeue, .start = name##_start, \
 		.stop = name##_stop, .cancel = name##_cancel, .status = name##_status,     \
+		.bytes_used = name##_bytes_used,                                           \
 	}
 
 DEFINE_OPS(rx, false);
@@ -680,6 +706,13 @@ struct fake_dma_config fake_dma_config_from_map(uint64_t sample_hz,
 	if (map && map->tx_mode >= 0)
 		c.tx_mode = (unsigned int)map->tx_mode;
 	return c;
+}
+
+void fake_dma_set_rx_tlast(struct fake_dma *d, bool on)
+{
+	pthread_mutex_lock(&d->lock);
+	d->rx_tlast = on;
+	pthread_mutex_unlock(&d->lock);
 }
 
 void fake_dma_set_wait_ms(struct fake_dma *d, unsigned int ms)

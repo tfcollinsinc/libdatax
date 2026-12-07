@@ -23,6 +23,7 @@ struct datax_internal_stream_stats {
 	unsigned long long status_polls; /* status-register polls */
 	bool overflow_detect;            /* the status register is readable */
 	unsigned long long tag_errors;   /* timed RX: block 0 tags that did not parse or anchor */
+	unsigned long long short_blocks; /* RX blocks the DMA ended early (bytes_used < block) */
 };
 
 /* Snapshot of a stream's counters. 0, or -EINVAL for a NULL argument. */

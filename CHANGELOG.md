@@ -25,6 +25,14 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
   tune reports only when asked.
 - Hardware suite: `DATAX_HW_IMAGE=adrv9361` (hopcap's ADRV9361-Z7035 image on
   lablp) and `tests/hardware/test_hw_fastlock.py` (marker `fastlock`).
+- Short RX blocks (libdatax#39, the libdatax half of datax_sdk_sdr#39): built
+  against a libiio with `iio_block_get_bytes_used()` (tfcollins/libiio#8), an
+  RX block the DMA ended early (a gate closed mid-block) reports only the
+  frames it holds in `valid_samples`, `recv` stops at its end, and the next
+  block reads `discontinuous`. On a timed stream that block carries the next
+  opening's capture tag, which is stripped and restarts the timestamps.
+  Against an older libiio every block is taken whole, as before. Needs an
+  AXIS-source RX DMA in the image to happen on hardware.
 
 ## [0.1.0] - Unreleased
 

@@ -35,6 +35,10 @@ struct datax_stream_src_ops {
 	/* Sticky overflow / underflow flags, cleared by the read. NULL: the
 	 * core status register (stream_status.c). */
 	int   (*status)(void *h, bool *ovf, bool *unf);
+	/* RX: the bytes the DMA filled in block i, which it has just dequeued
+	 * (fewer than block_bytes when the DMA ended the block early: a gate
+	 * closed, AXIS tlast). NULL, or a negative errno: the whole block. */
+	long  (*bytes_used)(void *h, unsigned int i);
 };
 
 /* The libiio implementation; bound with h = the struct datax_stream. */

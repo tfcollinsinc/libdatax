@@ -224,6 +224,34 @@ static void rx_frames_only_while_pass(void)
 	rig_free(&r);
 }
 
+/* tlast (libdatax#39): the gate closing ends the block early, and
+ * bytes_used says how much it holds; without tlast the block stays open. */
+static void rx_tlast_ends_block(void)
+{
+	struct rig r = rig_new(1000000, NULL);
+	const uint64_t b0[] = { 11, 12, 13, 14 }, b1[] = { 21, 22, 23, 24, 25, 26, 27, 28 },
+		       b2[] = { 29 };
+
+	fake_dma_set_rx_tlast(r.d, true);
+	open_dir(&fake_dma_rx_ops, &r, 8, 8, 8, false);
+	gate(&r, 1, 0, F_DROP, 2, 1);                     /* rx mode: closed from tick 0 */
+	CHECK(fake_dma_rx_ops.start(r.d) == 0);
+	gate(&r, 2, 1000, F_DROP, 0, 1);                  /* open: frames 10..14 */
+	gate(&r, 3, 1500, F_DROP, 0, 0);                  /* closed */
+	gate(&r, 4, 2000, F_DROP, 0, 1);                  /* open: frames 20..29 */
+	gate(&r, 5, 3000, F_DROP, 0, 0);                  /* closed */
+	to_tick(&r, 3999);
+	expect_block(&r, 0, b0, 4);
+	CHECK(fake_dma_rx_ops.bytes_used(r.d, 0) == 4 * FB);
+	expect_block(&r, 1, b1, 8);
+	CHECK(fake_dma_rx_ops.bytes_used(r.d, 1) == 8 * FB);
+	expect_block(&r, 2, b2, 1);
+	CHECK(fake_dma_rx_ops.bytes_used(r.d, 2) == 1 * FB);
+	CHECK(fake_dma_rx_ops.dequeue(r.d, 3, true) == -EBUSY);
+	CHECK(fake_dma_tx_ops.bytes_used(r.d, 0) == -ENOSYS);
+	rig_free(&r);
+}
+
 static void rx_drops_first_after_gap(void)
 {
 	struct rig r = rig_new(1000000, NULL);
@@ -578,6 +606,7 @@ int main(int argc, char **argv)
 		void (*fn)(void);
 	} tests[] = {
 		{ "rx_frames_only_while_pass", rx_frames_only_while_pass },
+		{ "rx_tlast_ends_block", rx_tlast_ends_block },
 		{ "rx_drops_first_after_gap", rx_drops_first_after_gap },
 		{ "release_tags_block0", release_tags_block0 },
 		{ "mode0_untagged", mode0_untagged },

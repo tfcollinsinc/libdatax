@@ -91,6 +91,12 @@ struct fake_dma_tx_segment {
 /* Copy up to max segments from index 0; returns the total count. */
 size_t fake_dma_tx_segments(struct fake_dma *d, struct fake_dma_tx_segment *out, size_t max);
 
+/* RX tlast (an AXIS-source DMA, libdatax#39): when on, the RX gate closing
+ * ends the block being filled early, and bytes_used reports the bytes it
+ * holds (also for a partial block a release completes). Off (the default,
+ * a FIFO-source DMA): such a block is zero-padded and reported whole. */
+void fake_dma_set_rx_tlast(struct fake_dma *d, bool on);
+
 /* How long a blocking dequeue waits before -ETIMEDOUT (default 50 ms): the
  * context timeout of a real buffer (libiio's default is 5 s). */
 void fake_dma_set_wait_ms(struct fake_dma *d, unsigned int ms);
