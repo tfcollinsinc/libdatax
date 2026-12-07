@@ -14,7 +14,7 @@ import loopback as lb
 
 # ---- image gating ------------------------------------------------------------
 
-IMAGES = ("hopcap-sfp", "stock", "timed-dma")
+IMAGES = ("adrv9361", "hopcap-sfp", "stock", "timed-dma")
 DEFAULT_IMAGE = "stock"
 
 
@@ -52,8 +52,16 @@ def image_skip_reason(image, marker_names):
     ``p3b``: needs the DMA gates, the capture tagger and chip B's FHM pin: timed-dma only.
     ``needs_tx``: needs the stock TX DMA to the DAC: on hopcap-sfp it feeds
     vrt49's deframer instead (timed-dma restores it).
+    ``fastlock``: AD936x FastLock timed tunes: needs Tick with gpio_out[2:0] on
+    CTRL_IN[3:1], i.e. hopcap's adrv9361 image on the ADRV9361-Z7035 (lablp).
+    The ZU11EG suites (``p3a``: FHM trigger and PPS selector, ``p3b``) do not
+    apply on that image.
     """
     names = set(marker_names)
+    if image != "adrv9361" and "fastlock" in names:
+        return "AD936x FastLock test: needs DATAX_HW_IMAGE=adrv9361 (lablp)"
+    if image == "adrv9361" and "p3a" in names:
+        return "ZU11EG FHM timed-control test; the AD936x runs test_hw_fastlock"
     if image == "stock" and "p3a" in names:
         return "P3a timed-control test: needs DATAX_HW_IMAGE=hopcap-sfp or timed-dma"
     if image != "timed-dma" and "p3b" in names:
@@ -448,6 +456,39 @@ def write_lo_hz(ctx, hz, phy=PHY_A):
     rc = _lib().iio_attr_write_string(_lo_attr(ctx, LO_ATTR, phy), str(int(hz)).encode())
     if rc < 0:
         raise lb.LoopbackError(f"{phy}: writing {LO_ATTR}={int(hz)} failed (errno {-rc})")
+
+
+# ---- AD9361 FastLock (adrv9361 image) -------------------------------------------
+
+AD9361_PHY = "ad9361-phy"
+FL_RX_SETUP, FL_TX_SETUP = 0x25A, 0x29A        # Fast Lock Setup: D1 pin select, D0 enable
+FL_PINCTRL = ("adi,rx-fastlock-pincontrol-enable", "adi,tx-fastlock-pincontrol-enable")
+
+
+def _debug_attr(ctx, name, phy=AD9361_PHY):
+    lib = _lib()
+    dev = lb.find_device(ctx, phy)
+    if not dev:
+        raise lb.LoopbackError(f"IIO device {phy!r} not found")
+    fn = lib.iio_device_find_debug_attr
+    fn.restype, fn.argtypes = C.c_void_p, [C.c_void_p, C.c_char_p]
+    h = fn(dev, name.encode())
+    if not h:
+        raise lb.LoopbackError(f"{phy}: no debug attribute {name!r}")
+    return h
+
+
+def read_debug(ctx, name, phy=AD9361_PHY):
+    return _read(_debug_attr(ctx, name, phy))
+
+
+def ad9361_reg(ctx, reg, phy=AD9361_PHY):
+    """An AD9361 register through direct_reg_access (select, then read)."""
+    h = _debug_attr(ctx, "direct_reg_access", phy)
+    rc = _lib().iio_attr_write_string(h, f"0x{reg:X}".encode())
+    if rc < 0:
+        raise lb.LoopbackError(f"{phy}: selecting register 0x{reg:X} failed (errno {-rc})")
+    return int(_read(h), 0)
 
 
 def attribute_names(ctx, device):

@@ -4,12 +4,14 @@
 DATAX_HW_URI      libiio URI of the board under test (required to run).
 DATAX_HW_REQUIRE  1: a missing URI fails every test instead of skipping.
 DATAX_HW_EVIDENCE path of the evidence JSON (default ./evidence.json).
-DATAX_HW_IMAGE    stock | hopcap-sfp | timed-dma (default stock): the PL image on
+DATAX_HW_IMAGE    stock | hopcap-sfp | timed-dma | adrv9361 (default stock): the PL image on
                   the board (tests/hardware/images.json). P3a timed-control
                   tests (marker ``p3a``) skip on stock; P3b timed-stream tests
                   (marker ``p3b``) run on timed-dma only; TX tests (marker
                   ``needs_tx``) skip on hopcap-sfp, whose TX DMA feeds vrt49's
-                  deframer (timed-dma restores the stock TX DMA).
+                  deframer (timed-dma restores the stock TX DMA). adrv9361 is
+                  hopcap's ADRV9361-Z7035 image (lablp): AD936x FastLock tests
+                  (marker ``fastlock``) run there only, and ``p3a`` skips.
 DATAX_HW_PPS      internal | none (default internal): what drives the Tick PPS
                   input on hopcap-sfp and timed-dma (the selector's Corundum
                   PTP PPS, or nothing: the soft-alignment fallback is then
@@ -77,6 +79,7 @@ def pytest_configure(config):
                             "p3a: P3a timed-control test (hopcap-sfp or timed-dma image)")
     config.addinivalue_line("markers", "p3b: P3b timed-stream test (timed-dma image)")
     config.addinivalue_line("markers", "needs_tx: uses the TX DMA (not on hopcap-sfp)")
+    config.addinivalue_line("markers", "fastlock: AD936x FastLock timed tunes (adrv9361 image)")
     try:
         _image()
         ht.normalize_pps(os.environ.get("DATAX_HW_PPS"))

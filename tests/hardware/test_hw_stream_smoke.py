@@ -47,7 +47,12 @@ def test_caps_row(dev, image, record):
     # phases and PHASE_COHERENT never do on this setup.
     caps = set(dev.caps)
     record("caps", sorted(caps))
-    if image == "timed-dma":
+    if image == "adrv9361":
+        # AD936x with Tick on CTRL_IN: FastLock instead of FHM/MCS; whether
+        # this Tick build carries the P3b stream gates is not claimed here.
+        assert {"timed_commands", "fastlock_hop"} <= caps, sorted(caps)
+        assert caps <= {"timed_commands", "fastlock_hop"} | P3B_CAPS, sorted(caps)
+    elif image == "timed-dma":
         assert P3B_CAPS <= caps, f"timed-dma must report {sorted(P3B_CAPS)}: {sorted(caps)}"
         assert caps <= P3A_CAPS | P3B_CAPS, sorted(caps)
     else:

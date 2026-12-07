@@ -21,6 +21,10 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
   both LOs, and `queue_tune` / a timed `set_frequency` select one through Tick
   GPIO lines 0-2 (CTRL_IN[3:1]). RX and TX hop together; an immediate
   `set_frequency` returns `-EBUSY` while a table is staged.
+- Python: `Scheduler.at(t).tune(hz, ch, report=False)`; an AD936x FastLock
+  tune reports only when asked.
+- Hardware suite: `DATAX_HW_IMAGE=adrv9361` (hopcap's ADRV9361-Z7035 image on
+  lablp) and `tests/hardware/test_hw_fastlock.py` (marker `fastlock`).
 
 ## [0.1.0] - Unreleased
 
