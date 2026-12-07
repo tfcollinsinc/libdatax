@@ -38,7 +38,8 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
 - `hw-test.yml`: a `lablp-adrv9361` leg (`scripts/hw/lablp-run.sh`) that boots
   lablp, loads hopcap's adrv9361 image at runtime (four files pinned in
   `tests/hardware/images.json`) and runs the FastLock suite. `pins.json`:
-  hopcap moves to `2aaaef5` for `hopcap.lab.lablp`.
+  hopcap moves to `2aaaef5` for `hopcap.lab.lablp`, and labgrid-plugins to
+  #212 (JTAG boot of a Zynq-7000 whose SD card works).
 
 ## [0.1.0] - Unreleased
 

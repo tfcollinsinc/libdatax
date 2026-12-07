@@ -119,7 +119,8 @@ known-bad.
 - **Boot.** The place boots through labgrid's JTAG bootstrap (its
   `ps7-init-tcl`, `fsbl-elf`, `bitstream-path` and `uboot-elf` tags) into
   U-Boot, which then boots the SD card. With a working card this needs
-  labgrid-plugins #212 (halt the running SD boot before `ps7_init`); without it,
+  labgrid-plugins #212 (halt the running SD boot before `ps7_init`) and no
+  `fsbl-elf` tag (the FSBL boots the card itself); without #212,
   `ps7_init` fails with an MMU fault at `0xF8007080`.
 - **Board facts.** The carrier's USB console (CP2103) is powered by the board,
   so it appears only a few seconds after power-on. labgrid-plugins `ec8bf30`
