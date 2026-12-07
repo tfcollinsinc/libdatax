@@ -33,6 +33,8 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
   opening's capture tag, which is stripped and restarts the timestamps.
   Against an older libiio every block is taken whole, as before. Needs an
   AXIS-source RX DMA in the image to happen on hardware.
+- `pins.json`: libiio moves to tfcollins/libiio `5f71e53` (feature/daqiri-udp
+  with #8), so CI builds the short-block path and runs `test_stream_rx_short`.
 
 ## [0.1.0] - Unreleased
 
