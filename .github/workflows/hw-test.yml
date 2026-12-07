@@ -24,6 +24,11 @@
 #          image (adi-lg request --mode uri). scripts/hw/kuiper-run.sh.
 #            zc706  ADRV9009 on ZC706 (place nemo)
 #            lablp  ADRV9361-Z7035 on ADRV1CRR-FMC (place lablp)
+#   lablp-adrv9361  lablp booted by the place's JTAG bootstrap into its SD card's
+#          stock Kuiper, then hopcap's adrv9361 image loaded at runtime (pinned in
+#          tests/hardware/images.json): the AD936x FastLock suite
+#          (scripts/hw/lablp-run.sh). Shares lablp's concurrency group with the
+#          kuiper leg.
 #   Lab boards libdatax has no device family for (AD9081, ADRV9371, DAQ3) are
 #   not tested here; see docs/hardware.md.
 #
@@ -35,7 +40,7 @@ on:
       place:
         description: Board to test
         type: choice
-        options: [all, tron, zc706, lablp]
+        options: [all, tron, zc706, lablp, lablp-adrv9361]
         default: all
       image:
         description: tron image(s) to boot
@@ -164,4 +169,59 @@ jobs:
             hw-out/*.json
             hw-out/*.xml
             hw-out/*.log
+          if-no-files-found: ignore
+
+  lablp-adrv9361:
+    if: >-
+      github.event_name == 'schedule' || inputs.place == 'all' ||
+      inputs.place == 'lablp-adrv9361'
+    runs-on: [self-hosted, hw-nemo]
+    timeout-minutes: 90
+    concurrency:
+      group: libdatax-hw-lablp
+      cancel-in-progress: false
+    env:
+      OUT: ${{ github.workspace }}/hw-out
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the pinned libiio v1
+        run: |
+          rev=$(jq -r .libiio.revision pins.json)
+          rm -rf libiio
+          git clone --filter=blob:none https://github.com/tfcollins/libiio libiio
+          git -C libiio checkout "$rev"
+          cmake -S libiio -B libiio/build -DWITH_EMU_BACKEND=ON -DWITH_IIOD_EMU=ON \
+            -DWITH_TESTS=OFF -DWITH_DOC=OFF -DWITH_USB_BACKEND=OFF \
+            -DWITH_SERIAL_BACKEND=OFF -DHAVE_DNS_SD=OFF -DWITH_EXAMPLES=OFF
+          cmake --build libiio/build -j"$(nproc)"
+      - name: Build libdatax
+        run: |
+          cmake -S . -B build -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
+          cmake --build build -j"$(nproc)"
+      - name: Lab venv (libdatax, hopcap lab session, labgrid-plugins at pins.json)
+        run: |
+          pin() { echo "git+https://github.com/$(jq -r ".$1.repository" pins.json)@$(jq -r ".$1.revision" pins.json)"; }
+          # hopcap.lab.lablp pushes the runtime-load script from its own checkout:
+          # an editable install at the pin (no submodules needed)
+          rm -rf .venv-hw hopcap-src
+          git clone --filter=blob:none "https://github.com/$(jq -r .hopcap.repository pins.json)" hopcap-src
+          git -C hopcap-src checkout "$(jq -r .hopcap.revision pins.json)"
+          uv venv .venv-hw
+          uv pip install --python .venv-hw/bin/python -e . numpy pytest \
+            -e "./hopcap-src[lab]" "labgrid-plugins @ $(pin labgrid_plugins)"
+      - name: lablp, hopcap adrv9361 image (runtime load)
+        run: scripts/hw/lablp-run.sh "$OUT"
+      - name: Redact outputs
+        if: always()
+        run: test -d "$OUT" && python3 scripts/hw/redact.py "$OUT" && rm -f "$OUT"/*.raw.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hw-lablp-adrv9361
+          path: |
+            hw-out/*.json
+            hw-out/*.xml
+            hw-out/*.log
+            hw-out/bringup-*/*.json
+            hw-out/bringup-*/*.log
           if-no-files-found: ignore

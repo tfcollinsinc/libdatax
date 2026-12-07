@@ -35,6 +35,11 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
   AXIS-source RX DMA in the image to happen on hardware.
 - `pins.json`: libiio moves to tfcollins/libiio `5f71e53` (feature/daqiri-udp
   with #8), so CI builds the short-block path and runs `test_stream_rx_short`.
+- `hw-test.yml`: a `lablp-adrv9361` leg (`scripts/hw/lablp-run.sh`) that boots
+  lablp, loads hopcap's adrv9361 image at runtime (four files pinned in
+  `tests/hardware/images.json`) and runs the FastLock suite. `pins.json`:
+  hopcap moves to `2aaaef5` for `hopcap.lab.lablp`, and labgrid-plugins to
+  #212 (JTAG boot of a Zynq-7000 whose SD card works).
 
 ## [0.1.0] - Unreleased
 
