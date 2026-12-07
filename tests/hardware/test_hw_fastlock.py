@@ -109,10 +109,12 @@ def test_hop_sequence_on_time(dev, hw_ctx, record):
     """Every profile, 1 ms apart, then back to profile 0; the last tune
     reports. Pin select must still be on afterwards (nothing rewrote it).
     late_count is cumulative since the bitstream loaded, so the hops must
-    not raise it: compare against a baseline taken first (lablp run 4 read
-    an absolute 5 left over from earlier work)."""
-    late0 = ht.tick_attr(hw_ctx, "late_count")
+    not raise it: compare against a baseline taken once the table is
+    staged (lablp run 4 read an absolute 5 left over from earlier work)."""
     dev.stage_hop_table(TABLE)
+    # After staging: it parks CTRL_IN with an execute-now GPIO write, which
+    # the Tick counts as late by design (datax_tick_cmd_now; lablp run 5).
+    late0 = ht.tick_attr(hw_ctx, "late_count")
     s = dev.scheduler
     t0 = dev.time.now + ms(dev, 200)
     step = ms(dev, 1)
