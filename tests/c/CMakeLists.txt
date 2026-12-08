@@ -524,3 +524,25 @@ if(DATAX_LIBIIO_BUILD)
       TIMEOUT 300)
   endif()
 endif()
+
+# VITA 49.2 RX block source (datax_sdk_sdr#13): hopcap's golden vectors and
+# the ops over loopback UDP need no emulator; the stream test binds the
+# source to a live ad936x device of the emulator.
+add_executable(test_stream_vrt test_stream_vrt.c)
+target_link_libraries(test_stream_vrt PRIVATE datax)
+target_include_directories(test_stream_vrt PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+  ${PROJECT_SOURCE_DIR}/src)
+target_compile_options(test_stream_vrt PRIVATE ${DATAX_WARNINGS})
+target_compile_definitions(test_stream_vrt PRIVATE _POSIX_C_SOURCE=200809L)
+add_test(NAME test_vrt_vectors
+  COMMAND test_stream_vrt vectors ${PROJECT_SOURCE_DIR}/tests/vectors/vrt_packets.json)
+add_test(NAME test_vrt_source COMMAND test_stream_vrt source)
+set_tests_properties(test_vrt_vectors test_vrt_source PROPERTIES TIMEOUT 30)
+if(DATAX_LIBIIO_BUILD)
+  add_test(NAME test_vrt_stream_ad936x
+    COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
+            ${PROJECT_SOURCE_DIR}/tests/emu/ad936x.xml $<TARGET_FILE:test_stream_vrt> stream)
+  set_tests_properties(test_vrt_stream_ad936x PROPERTIES
+    ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    TIMEOUT 60)
+endif()

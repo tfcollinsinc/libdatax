@@ -146,6 +146,74 @@ int datax_internal_tag_parse(const void *buf, size_t len, struct datax_tag *out)
 unsigned long long datax_internal_frames_to_ticks(unsigned long long n, unsigned long long fs,
 						  unsigned long long hz);
 
+/* VITA 49.2 RX block source (src/stream_vrt.c, datax_sdk_sdr#13): the vrt49
+ * framer's IF Data over UDP behind the stream block seam. */
+struct datax_vrt_packet {
+	unsigned int type, class_id, trailer, tsi, tsf, pkt_count, size_words;
+	uint32_t stream_id, class_oui;
+	uint16_t info_class, packet_class;
+	uint32_t int_secs;
+	uint64_t frac_ps;
+	const void *payload;            /* little-endian CI16 I/Q words */
+	size_t payload_bytes;
+};
+
+/* Parse one datagram (the vrt49 framer's: Class ID present, header size =
+ * datagram length). 0, or -EINVAL. */
+int datax_internal_vrt_parse(const void *buf, size_t len, struct datax_vrt_packet *out);
+
+/* The beat count k since the PPS edge whose stamp floor(k * q / 2^32) is
+ * frac_ps. 0, -EINVAL (q 0) or -ERANGE (no k gives this stamp). */
+int datax_internal_vrt_beats(uint64_t frac_ps, uint64_t ps_per_sample_q32, uint64_t *k);
+
+/* Tick time of a stamp plus extra_beats sample beats: int_secs * tick_hz +
+ * round-half-up((k + extra_beats) * tick_hz / beats_per_pps), with
+ * beats_per_pps the framer's measured TB_PPS_PERIOD (hopcap timebase.py
+ * vrt_to_tick_ticks). 0, -EINVAL or -ERANGE. */
+int datax_internal_vrt_to_ticks(uint32_t int_secs, uint64_t frac_ps, uint64_t extra_beats,
+				uint64_t ps_per_sample_q32, uint64_t beats_per_pps,
+				uint64_t tick_hz, uint64_t *ticks);
+
+struct datax_vrt_rx_config {
+	const char *bind_addr;          /* IPv4 address to bind; NULL or "": any */
+	uint16_t port;                  /* 0: an ephemeral port (tests) */
+	bool match_stream_id;           /* skip packets of another stream ID */
+	uint32_t stream_id;
+	int rcvbuf_bytes;               /* SO_RCVBUF request; 0: 64 MiB */
+	int timeout_ms;                 /* a blocking dequeue's wait; 0: 1000 */
+};
+
+struct datax_vrt_rx_stats {
+	unsigned long long datagrams, data_packets, context_packets;
+	unsigned long long foreign, malformed, count_gaps, lost_packets, bytes;
+};
+
+/* The stamp of a block's first sample: the packet stamp (valid: the packet
+ * carried TSI/TSF) plus offset_frames. discontinuous: a packet was lost or
+ * malformed just before a sample of this block. */
+struct datax_vrt_block_stamp {
+	bool valid, discontinuous;
+	uint32_t int_secs;
+	uint64_t frac_ps;
+	unsigned int offset_frames;
+};
+
+struct datax_vrt_rx;
+/* The socket is bound here, before any stream exists, so a framer enabled
+ * afterwards never sends to a closed port (hopcap#24). 0, or -errno. */
+int datax_internal_vrt_rx_create(const struct datax_vrt_rx_config *cfg,
+				 struct datax_vrt_rx **out);
+/* Free after the streams bound to it are destroyed. */
+void datax_internal_vrt_rx_free(struct datax_vrt_rx *v);
+/* The bound UDP port, or -EINVAL. */
+int datax_internal_vrt_rx_port(const struct datax_vrt_rx *v);
+int datax_internal_vrt_rx_stats(const struct datax_vrt_rx *v, struct datax_vrt_rx_stats *out);
+/* Block i's stamp (stream ring index), valid once it has been dequeued. */
+int datax_internal_vrt_rx_block_stamp(const struct datax_vrt_rx *v, unsigned int i,
+				      struct datax_vrt_block_stamp *out);
+/* The ops to bind with datax_internal_stream_bind_source(dev, DATAX_RX, ...). */
+extern const struct datax_stream_src_ops datax_internal_vrt_rx_ops;
+
 #ifdef __cplusplus
 }
 #endif
