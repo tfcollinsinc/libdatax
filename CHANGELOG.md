@@ -13,6 +13,15 @@ file, `CMakeLists.txt`, `include/datax/datax.h` and `pyproject.toml` in step;
 
 ### Added
 
+- A VITA 49.2 RX block source for the ADRV9361-Z7035's timed-streaming path
+  (datax_sdk_sdr#13, route (a)): `src/stream_vrt.c` receives the vrt49
+  framer's IF Data packets over UDP behind the stream block seam, fills
+  blocks in ring order, records each block's first-sample VRT stamp, and
+  reports a lost or malformed packet as an overflow. `datax_internal_vrt_*`
+  parse a packet and convert a stamp to Tick ticks with the measured beats
+  per PPS (hopcap `timebase.vrt_to_tick_ticks`). Internal only: the adrv9361
+  image binding and the lablp leg follow. Golden vectors from hopcap's codec
+  in `tests/vectors/vrt_packets.json`.
 - Release tooling: `scripts/release/check_version.py` (version consistency and
   release notes), `scripts/release/release_pins.py` (per-board release pins
   from `hw-test.yml` outputs), the `release.yml` workflow and `RELEASING.md`.

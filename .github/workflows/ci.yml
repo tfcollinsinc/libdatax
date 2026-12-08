@@ -78,9 +78,14 @@ jobs:
           python-version: "3.12"
       - name: Install Python package
         run: pip install -e . -r tests/python/requirements.txt
+      - name: Check out hopcap at the pin (VRT golden vectors' --check)
+        run: |
+          git clone --filter=blob:none https://github.com/tfcollins/hopcap hopcap
+          git -C hopcap checkout "$(jq -r .hopcap.revision pins.json)"
       - name: pytest (emulator-backed, no skips allowed)
         env:
           DATAX_LIBRARY: ${{ github.workspace }}/build/libdatax.so
+          HOPCAP_SRC: ${{ github.workspace }}/hopcap
         run: python -m pytest -q -rs tests/python
       - name: Hardware suite collects without a board
         env:

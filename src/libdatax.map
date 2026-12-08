@@ -68,6 +68,15 @@ LIBDATAX_0.1 {
     datax_internal_gate_info;
     datax_internal_tag_parse;
     datax_internal_frames_to_ticks;
+    datax_internal_vrt_parse;
+    datax_internal_vrt_beats;
+    datax_internal_vrt_to_ticks;
+    datax_internal_vrt_rx_create;
+    datax_internal_vrt_rx_free;
+    datax_internal_vrt_rx_port;
+    datax_internal_vrt_rx_stats;
+    datax_internal_vrt_rx_block_stamp;
+    datax_internal_vrt_rx_ops;
   local:
     *;
 };
