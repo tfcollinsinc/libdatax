@@ -164,7 +164,9 @@ not mean the board is broken.
 
 - **tron** (ADRV9009-ZU11EG, runner label `hw-nemo`): `scripts/hw/tron-run.sh`
   JTAG-boots each image pinned by hash in `tests/hardware/images.json` through
-  labgrid, runs this suite, then restores and powers the board off. Lab facts
+  labgrid, runs this suite, then restores and powers the board off. A boot that
+  fails (not a test) is powered off and tried once more from a fresh labgrid
+  session, logged as `### boot attempt 1/2 failed`. Lab facts
   (coordinator, addresses, artifact directory) come from the runner's `.env`,
   never from this repository. Logs and artifacts pass through
   `scripts/hw/redact.py` before they are printed or uploaded.
