@@ -222,6 +222,12 @@ int datax_internal_vrt_rx_set_time(struct datax_vrt_rx *v, uint64_t ps_per_sampl
 /* Block i's stamp (stream ring index), valid once it has been dequeued. */
 int datax_internal_vrt_rx_block_stamp(const struct datax_vrt_rx *v, unsigned int i,
 				      struct datax_vrt_block_stamp *out);
+/* Framer seam for datax_device_bind_vrt (ops of the Tick seam's shape over
+ * the vrt49_framer attributes): bind a fake before binding VRT; NULL ops
+ * restore the context's framer. 0, -EINVAL, or -EBUSY while bound. */
+struct datax_tick_ops;
+int datax_internal_vrt_bind_framer_fake(struct datax_device *dev,
+					const struct datax_tick_ops *ops, void *h);
 /* The ops to bind with datax_internal_stream_bind_source(dev, DATAX_RX, ...). */
 extern const struct datax_stream_src_ops datax_internal_vrt_rx_ops;
 

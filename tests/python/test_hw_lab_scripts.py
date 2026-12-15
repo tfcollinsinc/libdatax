@@ -141,8 +141,9 @@ def test_lablp_leg_runs_the_fastlock_suite_on_the_adrv9361_image():
 
 
 def test_lablp_vrt_bring_up_exports_what_the_vrt_test_reads(monkeypatch, tmp_path):
-    """lablp_session.vrt_bring_up runs hopcap's stages in bring_up's order and
-    exports every DATAX_HW_VRT_* the VRT RX test reads."""
+    """lablp_session.vrt_bring_up runs only hopcap's board-side stages (libdatax
+    binds the framer itself) and exports every DATAX_HW_VRT_* the VRT RX test
+    reads."""
     import sys
     import types
     from dataclasses import dataclass
@@ -150,8 +151,10 @@ def test_lablp_vrt_bring_up_exports_what_the_vrt_test_reads(monkeypatch, tmp_pat
     @dataclass
     class FramerConfig:
         dest_ip: str = "192.0.2.2"
+        source_ip: str = "192.0.2.1"
         dest_port: int = 4991
-        stream_id: int = 0x01000000
+        mtu_bytes: int = 1024
+        pps_source: str = "tick"
 
         @classmethod
         def for_platform(cls, plat):
@@ -177,25 +180,16 @@ def test_lablp_vrt_bring_up_exports_what_the_vrt_test_reads(monkeypatch, tmp_pat
         plat = None
         order = []
 
-        def _framer_io(self):
-            return "sysfs", "mmio"
-
         def stage(self, name, fn):
             self.order.append(name)
             return fn()
 
         configure_radio = rx_buffer = host_receiver = lambda self: {}
-        link = lambda self, fs, mmio, cfg: {}  # noqa: E731
-
-        def timebase(self, fs, mmio, cfg):
-            return {"armed": {"after_arm": {"ps_per_sample_q32": 279620266666}},
-                    "pps_period": {"beats_per_pps": 15360012}}
 
     s = Session()
     env = mod.vrt_bring_up(s)
-    assert tuple(s.order) == mod.VRT_STAGES
-    assert env["DATAX_HW_VRT"] == "1" and env["DATAX_HW_VRT_BEATS_PER_PPS"] == "15360012"
-    assert env["DATAX_HW_VRT_STREAM_ID"] == "0x01000000"
+    assert tuple(s.order) == mod.VRT_STAGES == ("radio", "rx_buffer", "host_receiver")
+    assert env["DATAX_HW_VRT"] == "1" and env["DATAX_HW_VRT_PPS_SOURCE"] == "tick"
     test = (ROOT / "tests" / "hardware" / "test_hw_vrt_rx.py").read_text()
     for key in env:
         assert f'"{key}"' in test or f'e["{key}"]' in test, key

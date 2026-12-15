@@ -39,6 +39,7 @@
 #include <datax/datax_internal.h>
 
 #include "stream_src.h"
+#include "vrt.h"
 
 #define VRT_PROLOGUE_WORDS 7u
 #define VRT_PKT_IF_DATA_SID 0x1u
@@ -152,7 +153,18 @@ struct datax_vrt_rx {
 	bool ovf;                            /* sticky, cleared by status */
 	bool gap_pending;                    /* mark the block taking the next sample */
 	struct datax_vrt_rx_stats st;
+	/* The framer start/stop enable and disable (datax_vrt_rx_set_framer). */
+	const struct datax_tick_ops *fr_ops;
+	void *fr_h;
 };
+
+void datax_vrt_rx_set_framer(struct datax_vrt_rx *v, const struct datax_tick_ops *ops, void *h)
+{
+	if (!v)
+		return;
+	v->fr_ops = ops;
+	v->fr_h = ops ? h : NULL;
+}
 
 int datax_internal_vrt_rx_create(const struct datax_vrt_rx_config *cfg, struct datax_vrt_rx **out)
 {
@@ -464,6 +476,12 @@ static int vrt_start(void *h)
 	v->last_count = -1;
 	v->gap_pending = false;
 	v->ovf = false;
+	/* The socket is bound and drained: now the framer may send. */
+	if (v->fr_ops) {
+		ret = v->fr_ops->write(v->fr_h, "v49_enable", "1");
+		if (ret)
+			return ret;
+	}
 	v->started = true;
 	return 0;
 }
@@ -474,7 +492,7 @@ static int vrt_stop(void *h)
 
 	v->started = false;
 	vrt_drop_packet(v);
-	return 0;
+	return v->fr_ops ? v->fr_ops->write(v->fr_h, "v49_enable", "0") : 0;
 }
 
 static void vrt_cancel(void *h)

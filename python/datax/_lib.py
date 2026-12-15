@@ -21,6 +21,15 @@ class StreamConfig(C.Structure):
                 ("cyclic", C.c_bool)]
 
 
+class VrtConfigC(C.Structure):
+    """struct datax_vrt_config."""
+    _fields_ = [("local_addr", C.c_char_p), ("port", C.c_uint),
+                ("local_mac", C.c_char_p), ("board_addr", C.c_char_p),
+                ("board_mac", C.c_char_p), ("board_port", C.c_uint),
+                ("stream_id", C.c_uint), ("mtu", C.c_uint),
+                ("pps_source", C.c_char_p), ("timeout_ms", C.c_int)]
+
+
 class BlockInfoC(C.Structure):
     """struct datax_block_info."""
     _fields_ = [("timestamp_ticks", C.c_ulonglong), ("discontinuous", C.c_bool),
@@ -90,6 +99,8 @@ def get_lib():
     _sig(lib, "datax_device_get_time", C.c_int, c_void_p, P(c_ull), P(c_ull))
     _sig(lib, "datax_device_set_time_next_pps", C.c_int, c_void_p, c_ull)
     _sig(lib, "datax_device_run_mcs", C.c_int, c_void_p)
+    _sig(lib, "datax_device_bind_vrt", C.c_int, c_void_p, P(VrtConfigC))
+    _sig(lib, "datax_device_unbind_vrt", C.c_int, c_void_p)
     _sig(lib, "datax_device_get_time_source", C.c_int, c_void_p, P(C.c_int))
     _sig(lib, "datax_internal_probe_flags", c_uint, c_void_p)
     _sig(lib, "datax_internal_pps_present", C.c_int, c_void_p)

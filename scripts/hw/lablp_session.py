@@ -2,11 +2,11 @@
 """Inside an ``adi-lg request --mode uri`` session on place lablp: load hopcap's
 adrv9361 image over the booted stock Kuiper (hopcap.lab.lablp: vermagic check,
 push, FPGA-manager load, overlay, Tick and vrt49 modules, network IIO check),
-then run the FastLock hardware tests against it. Then bring the VRT link up
-(the framer's UDP endpoint toward this host, the framer time base on Tick's
-PPS, Tick's epoch on the same edge, the RX DMA held open on the board: hopcap's
-own bring-up stages) and run the VRT RX test (tests/hardware/test_hw_vrt_rx.py,
-datax_sdk_sdr#13), its own JUnit file. adi-lg releases and powers the board off
+then run the FastLock hardware tests against it. Then prepare the board side
+of the VRT path (radio, the RX DMA held open, the receiver address: hopcap's
+stages) and run the VRT RX test (tests/hardware/test_hw_vrt_rx.py,
+datax_sdk_sdr#13), its own JUnit file; libdatax's datax_device_bind_vrt does
+the framer, time base and Tick alignment there. adi-lg releases and powers the board off
 afterwards, which also undoes the load (the SD card is never written). Called
 by lablp-run.sh."""
 
@@ -28,28 +28,27 @@ FILES = Path(os.environ["DATAX_LAB_IMAGE_DIR"])
 TESTS = ["tests/hardware/test_hw_fastlock.py",
          "tests/hardware/test_hw_stream_smoke.py::test_caps_row"]
 VRT_TESTS = ["tests/hardware/test_hw_vrt_rx.py"]
-# hopcap's bring-up stages after the load, in its own order (LablpSession.bring_up).
-VRT_STAGES = ("radio", "rx_buffer", "link", "host_receiver", "timebase")
+# hopcap's bring-up stages that are outside libdatax: the radio, the RX DMA
+# held open on the board (the framer's tap), and the receiver address on this
+# host. libdatax's datax_device_bind_vrt does the framer endpoint, the time
+# base and the Tick alignment itself (hopcap's link and timebase stages).
+VRT_STAGES = ("radio", "rx_buffer", "host_receiver")
 
 
 def vrt_bring_up(session) -> dict:
-    """hopcap's VRT bring-up on the loaded image; the test's DATAX_HW_VRT_* env.
-    The framer stays disabled: the test enables it once its socket is bound."""
+    """The board side of the VRT path; the test's DATAX_HW_VRT_* env."""
     from hopcap.framer import FramerConfig
 
     fcfg = FramerConfig.for_platform(session.plat)
-    sysfs, mmio = session._framer_io()
     session.stage("radio", session.configure_radio)
     session.stage("rx_buffer", session.rx_buffer)
-    session.stage("link", lambda: session.link(sysfs, mmio, fcfg))
     session.stage("host_receiver", session.host_receiver)
-    tb = session.stage("timebase", lambda: session.timebase(sysfs, mmio, fcfg))
     return {"DATAX_HW_VRT": "1",
             "DATAX_HW_VRT_BIND": fcfg.dest_ip,
+            "DATAX_HW_VRT_BOARD": fcfg.source_ip,
             "DATAX_HW_VRT_PORT": str(fcfg.dest_port),
-            "DATAX_HW_VRT_STREAM_ID": f"0x{fcfg.stream_id:08x}",
-            "DATAX_HW_VRT_PS_Q32": str(tb["armed"]["after_arm"]["ps_per_sample_q32"]),
-            "DATAX_HW_VRT_BEATS_PER_PPS": str(tb["pps_period"]["beats_per_pps"])}
+            "DATAX_HW_VRT_MTU": str(fcfg.mtu_bytes),
+            "DATAX_HW_VRT_PPS_SOURCE": fcfg.pps_source}
 
 
 def run_pytest(tests, env, junit) -> int:

@@ -354,6 +354,19 @@ if(DATAX_LIBIIO_BUILD)
   set_tests_properties(test_devtime PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
     TIMEOUT 120)
+  # datax_device_bind_vrt: fake Tick + fake vrt49 framer on one PPS (ad936x).
+  add_executable(test_vrt_bind test_vrt_bind.c)
+  target_link_libraries(test_vrt_bind PRIVATE datax datax_fake_tick Threads::Threads)
+  target_include_directories(test_vrt_bind PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/src)
+  target_compile_options(test_vrt_bind PRIVATE ${DATAX_WARNINGS})
+  target_compile_definitions(test_vrt_bind PRIVATE _POSIX_C_SOURCE=200809L)
+  add_test(NAME test_vrt_bind
+    COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
+            ${PROJECT_SOURCE_DIR}/tests/emu/ad936x.xml $<TARGET_FILE:test_vrt_bind>)
+  set_tests_properties(test_vrt_bind PROPERTIES
+    ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    TIMEOUT 120)
   # FHM timed tunes (Task 4): fake Tick + fake Talise FHM on the adrv9009 pair.
   add_executable(test_fhm test_fhm.c)
   target_link_libraries(test_fhm PRIVATE datax datax_fake_tick iio_dep Threads::Threads)

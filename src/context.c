@@ -11,6 +11,7 @@
 #include "fhm.h"
 #include "platform/table.h"
 #include "scheduler.h"
+#include "vrt.h"
 
 static int create(const char *uri, struct datax_context **out)
 {
@@ -80,6 +81,7 @@ void datax_context_destroy(struct datax_context *ctx)
 	for (unsigned int i = 0; i < ctx->ndevices; i++) {
 		datax_fhm_free(ctx->devices[i]);   /* after its scheduler's hooks */
 		datax_fastlock_free(ctx->devices[i]);
+		datax_vrt_free(ctx->devices[i]);      /* after its streams */
 		free(ctx->devices[i]);
 	}
 	free(ctx->devices);
