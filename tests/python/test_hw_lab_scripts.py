@@ -37,6 +37,13 @@ def test_redact_hides_addresses_hosts_and_paths(tmp_path, monkeypatch):
     assert "hostname=" not in xml.read_text()
 
 
+def test_redact_masks_mac_addresses():
+    """The lablp bring-up record names the VRT receiver NIC's MAC."""
+    r = _redact_module()
+    out = r.redact('"v49_udp_dest_mac": "68:05:CA:19:88:8c" time 12:34:56', [])
+    assert "68:05" not in out and '"<mac>"' in out and "12:34:56" in out
+
+
 def test_redact_masks_the_board_unique_id(tmp_path):
     """The iio context's `unique_id` is the board's chip serial; no serial may reach
     public logs, artifacts or committed evidence (JSON and text forms alike)."""
@@ -131,3 +138,65 @@ def test_lablp_leg_runs_the_fastlock_suite_on_the_adrv9361_image():
     assert "--part adrv9361z7035 --carrier adrv1crr-fmc --mode uri" in run
     session = (ROOT / "scripts" / "hw" / "lablp_session.py").read_text()
     assert "tests/hardware/test_hw_fastlock.py" in session
+
+
+def test_lablp_vrt_bring_up_exports_what_the_vrt_test_reads(monkeypatch, tmp_path):
+    """lablp_session.vrt_bring_up runs hopcap's stages in bring_up's order and
+    exports every DATAX_HW_VRT_* the VRT RX test reads."""
+    import sys
+    import types
+    from dataclasses import dataclass
+
+    @dataclass
+    class FramerConfig:
+        dest_ip: str = "192.0.2.2"
+        dest_port: int = 4991
+        stream_id: int = 0x01000000
+
+        @classmethod
+        def for_platform(cls, plat):
+            return cls()
+
+    mods = {n: types.ModuleType(n) for n in
+            ("hopcap", "hopcap.framer", "hopcap.lab", "hopcap.lab.lablp", "hopcap.transport")}
+    mods["hopcap.framer"].FramerConfig = FramerConfig
+    mods["hopcap.lab.lablp"].Artifacts = mods["hopcap.lab.lablp"].LablpSession = object
+    mods["hopcap.lab.lablp"].target_from_uri = str
+    mods["hopcap.transport"].PasswordSshShell = object
+    for n, m in mods.items():
+        monkeypatch.setitem(sys.modules, n, m)
+    monkeypatch.setenv("DATAX_HW_OUT", str(tmp_path))
+    monkeypatch.setenv("DATAX_HW_IMAGE", "adrv9361")
+    monkeypatch.setenv("DATAX_LAB_IMAGE_DIR", str(tmp_path))
+    spec = importlib.util.spec_from_file_location("lablp_session",
+                                                  ROOT / "scripts" / "hw" / "lablp_session.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    class Session:
+        plat = None
+        order = []
+
+        def _framer_io(self):
+            return "sysfs", "mmio"
+
+        def stage(self, name, fn):
+            self.order.append(name)
+            return fn()
+
+        configure_radio = rx_buffer = host_receiver = lambda self: {}
+        link = lambda self, fs, mmio, cfg: {}  # noqa: E731
+
+        def timebase(self, fs, mmio, cfg):
+            return {"armed": {"after_arm": {"ps_per_sample_q32": 279620266666}},
+                    "pps_period": {"beats_per_pps": 15360012}}
+
+    s = Session()
+    env = mod.vrt_bring_up(s)
+    assert tuple(s.order) == mod.VRT_STAGES
+    assert env["DATAX_HW_VRT"] == "1" and env["DATAX_HW_VRT_BEATS_PER_PPS"] == "15360012"
+    assert env["DATAX_HW_VRT_STREAM_ID"] == "0x01000000"
+    test = (ROOT / "tests" / "hardware" / "test_hw_vrt_rx.py").read_text()
+    for key in env:
+        assert f'"{key}"' in test or f'e["{key}"]' in test, key
+    assert mod.VRT_TESTS == ["tests/hardware/test_hw_vrt_rx.py"]

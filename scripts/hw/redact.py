@@ -25,6 +25,8 @@ HOME = re.compile(r"/home/[A-Za-z0-9_.-]+/")
 HOSTNAME_ATTR = re.compile(r' hostname="[^"]*"')
 # `"unique_id": "<hex>"` in evidence JSON, `unique_id: <hex>` / `unique_id=<hex>` in logs
 UNIQUE_ID = re.compile(r'(unique_id"?\s*[:=]\s*"?)[^"\s,]+')
+# NIC MACs (the VRT link's receiver, in the lablp bring-up record)
+MAC = re.compile(r"(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")
 SUFFIXES = (".log", ".json", ".xml")
 
 
@@ -33,6 +35,7 @@ def redact(text: str, words: list[str]) -> str:
     text = HOSTNAME_ATTR.sub("", text)
     text = UNIQUE_ID.sub(r"\g<1><redacted>", text)
     text = IPV4.sub("<ip>", text)
+    text = MAC.sub("<mac>", text)
     text = LOCAL.sub("<host>", text)
     for w in words:
         text = re.sub(rf"\b{re.escape(w)}\b", "<host>", text)

@@ -176,8 +176,15 @@ not mean the board is broken.
 - **lablp-adrv9361** (also on `hw-nemo`): `scripts/hw/lablp-run.sh` boots
   lablp the same way, then `scripts/hw/lablp_session.py` loads hopcap's
   adrv9361 image (`hopcap.lab.lablp` from the `pins.json` hopcap pin) and runs
-  the FastLock suite with `DATAX_HW_IMAGE=adrv9361`. It shares lablp's
-  concurrency group with the Kuiper leg.
+  the FastLock suite with `DATAX_HW_IMAGE=adrv9361`. Then it brings the VRT
+  link up with hopcap's own stages (radio, RX DMA held open, framer UDP
+  endpoint, receiver address, framer time base on Tick's PPS with Tick's epoch
+  on the same edge) and runs `tests/hardware/test_hw_vrt_rx.py`: libdatax's
+  VRT source receives the framer's stream and every block's
+  `timestamp_ticks` must follow from the framer stamps
+  (datax_sdk_sdr#13). Its results are a separate JUnit file
+  (`junit-lablp-adrv9361-vrt.xml`). It shares lablp's concurrency group with
+  the Kuiper leg.
 - The `place` input picks one leg (`tron`, `zc706`, `lablp`, `lablp-adrv9361`) or `all`. The
   `image` input picks the tron boot sets: `all` (default, and the schedule:
   `stock`, `hopcap-sfp` then `timed-dma`, scheduled since its rows were

@@ -80,6 +80,7 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "p3b: P3b timed-stream test (timed-dma image)")
     config.addinivalue_line("markers", "needs_tx: uses the TX DMA (not on hopcap-sfp)")
     config.addinivalue_line("markers", "fastlock: AD936x FastLock timed tunes (adrv9361 image)")
+    config.addinivalue_line("markers", "vrt: the Z7035 VRT RX path (adrv9361 image, VRT link up)")
     try:
         _image()
         ht.normalize_pps(os.environ.get("DATAX_HW_PPS"))
