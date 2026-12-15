@@ -901,8 +901,16 @@ static void rx_block_follow(struct datax_stream *s)
 /* After the status check: the block's time, and the count of blocks. */
 static void rx_block_time(struct datax_stream *s)
 {
-	unsigned long long n;
+	unsigned long long n, hw;
 
+	/* A source that stamps its own blocks gives each one its time; a lost
+	 * packet only marks the block discontinuous (the status check). */
+	if (s->src->block_time) {
+		if (s->src->block_time(s->src_h, s->cur, &hw) == 0)
+			s->blk_ts = datax_devtime_from_hw(s->dev, hw);
+		s->blk++;
+		return;
+	}
 	if (!s->timed || !s->strip_frames)
 		return;
 	/* A later opening restarts the count from its own tag. */

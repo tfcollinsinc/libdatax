@@ -234,6 +234,42 @@ int datax_internal_vrt_rx_block_stamp(const struct datax_vrt_rx *v, unsigned int
 	return 0;
 }
 
+int datax_internal_vrt_rx_set_time(struct datax_vrt_rx *v, uint64_t ps_per_sample_q32,
+				   uint64_t beats_per_pps, uint64_t tick_hz)
+{
+	if (!v)
+		return -EINVAL;
+	v->cfg.ps_per_sample_q32 = ps_per_sample_q32;
+	v->cfg.beats_per_pps = beats_per_pps;
+	v->cfg.tick_hz = tick_hz;
+	return 0;
+}
+
+/* The Tick time of block i's first sample: its packet's stamp plus the
+ * frames before it in that packet, one sample beat each. -ENODATA when the
+ * block's packet carried no stamp or no time parameters are set; -ERANGE
+ * when the stamp was not made with this ps_per_sample_q32. */
+static int vrt_block_time(void *h, unsigned int i, unsigned long long *hw_ticks)
+{
+	struct datax_vrt_rx *v = h;
+	const struct datax_vrt_block_stamp *st;
+	uint64_t t;
+	int ret;
+
+	if (i >= v->nblocks || !hw_ticks)
+		return -EINVAL;
+	st = &v->blk[i].stamp;
+	if (!st->valid || !v->cfg.ps_per_sample_q32 || !v->cfg.beats_per_pps || !v->cfg.tick_hz)
+		return -ENODATA;
+	ret = datax_internal_vrt_to_ticks(st->int_secs, st->frac_ps, st->offset_frames,
+					  v->cfg.ps_per_sample_q32, v->cfg.beats_per_pps,
+					  v->cfg.tick_hz, &t);
+	if (ret)
+		return ret;
+	*hw_ticks = t;
+	return 0;
+}
+
 static void vrt_close(void *h)
 {
 	struct datax_vrt_rx *v = h;
@@ -467,5 +503,5 @@ const struct datax_stream_src_ops datax_internal_vrt_rx_ops = {
 	.open = vrt_open, .close = vrt_close, .data = vrt_data,
 	.enqueue = vrt_enqueue, .dequeue = vrt_dequeue,
 	.start = vrt_start, .stop = vrt_stop, .cancel = vrt_cancel,
-	.status = vrt_status, .bytes_used = NULL,
+	.status = vrt_status, .bytes_used = NULL, .block_time = vrt_block_time,
 };

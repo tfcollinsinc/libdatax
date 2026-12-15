@@ -542,7 +542,10 @@ if(DATAX_LIBIIO_BUILD)
   add_test(NAME test_vrt_stream_ad936x
     COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
             ${PROJECT_SOURCE_DIR}/tests/emu/ad936x.xml $<TARGET_FILE:test_stream_vrt> stream)
-  set_tests_properties(test_vrt_stream_ad936x PROPERTIES
+  add_test(NAME test_vrt_stream_time_ad936x
+    COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
+            ${PROJECT_SOURCE_DIR}/tests/emu/ad936x.xml $<TARGET_FILE:test_stream_vrt> stream_time)
+  set_tests_properties(test_vrt_stream_ad936x test_vrt_stream_time_ad936x PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
     TIMEOUT 60)
 endif()

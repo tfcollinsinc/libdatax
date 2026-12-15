@@ -76,6 +76,7 @@ LIBDATAX_0.1 {
     datax_internal_vrt_rx_port;
     datax_internal_vrt_rx_stats;
     datax_internal_vrt_rx_block_stamp;
+    datax_internal_vrt_rx_set_time;
     datax_internal_vrt_rx_ops;
   local:
     *;

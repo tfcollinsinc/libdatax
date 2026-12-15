@@ -181,6 +181,12 @@ struct datax_vrt_rx_config {
 	uint32_t stream_id;
 	int rcvbuf_bytes;               /* SO_RCVBUF request; 0: 64 MiB */
 	int timeout_ms;                 /* a blocking dequeue's wait; 0: 1000 */
+	/* Block times (block_time op, datax_block_info.timestamp_ticks): the
+	 * framer's v49_tb_ps_per_sample_q32, its measured beats per PPS
+	 * (TB_PPS_PERIOD) and Tick's time_tick_hz, with Tick's epoch loaded on
+	 * the framer's PPS edge (hopcap TickAligner). Any of them 0: blocks
+	 * carry no time. datax_internal_vrt_rx_set_time changes them later. */
+	uint64_t ps_per_sample_q32, beats_per_pps, tick_hz;
 };
 
 struct datax_vrt_rx_stats {
@@ -208,6 +214,11 @@ void datax_internal_vrt_rx_free(struct datax_vrt_rx *v);
 /* The bound UDP port, or -EINVAL. */
 int datax_internal_vrt_rx_port(const struct datax_vrt_rx *v);
 int datax_internal_vrt_rx_stats(const struct datax_vrt_rx *v, struct datax_vrt_rx_stats *out);
+/* Set the block time parameters (see datax_vrt_rx_config): after the
+ * framer's time base is armed and Tick aligned, once the socket is bound.
+ * 0, or -EINVAL. */
+int datax_internal_vrt_rx_set_time(struct datax_vrt_rx *v, uint64_t ps_per_sample_q32,
+				   uint64_t beats_per_pps, uint64_t tick_hz);
 /* Block i's stamp (stream ring index), valid once it has been dequeued. */
 int datax_internal_vrt_rx_block_stamp(const struct datax_vrt_rx *v, unsigned int i,
 				      struct datax_vrt_block_stamp *out);
