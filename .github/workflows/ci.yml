@@ -102,7 +102,17 @@ jobs:
           python-version: "3.12"
       - name: Version is consistent (CMake, datax.h, pyproject, CHANGELOG)
         run: python3 scripts/release/check_version.py
+      - name: Check out the support-matrix checker
+        # tfcollinsinc/datax_sdk_sdr is private, so pip cannot clone it anonymously.
+        # DATAX_SDK_READ_KEY is a read-only deploy key on that repository only.
+        uses: actions/checkout@v4
+        with:
+          repository: tfcollinsinc/datax_sdk_sdr
+          ref: 90c30782eb4d79ff1b703278fa07a99cdffd8f91
+          ssh-key: ${{ secrets.DATAX_SDK_READ_KEY }}
+          path: .datax_sdk_sdr
+          persist-credentials: false
       - name: Validate support.json
         run: |
-          pip install "git+https://github.com/tfcollins/datax_sdk_sdr@90c3078"
+          pip install ./.datax_sdk_sdr
           datax-support check support.json --repo-root .
