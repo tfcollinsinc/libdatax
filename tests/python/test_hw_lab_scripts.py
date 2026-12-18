@@ -131,3 +131,57 @@ def test_lablp_leg_runs_the_fastlock_suite_on_the_adrv9361_image():
     assert "--part adrv9361z7035 --carrier adrv1crr-fmc --mode uri" in run
     session = (ROOT / "scripts" / "hw" / "lablp_session.py").read_text()
     assert "tests/hardware/test_hw_fastlock.py" in session
+
+
+def _tron_session_module(monkeypatch, tmp_path):
+    """Load scripts/hw/tron_session.py with hopcap.lab.boot stubbed (no lab venv)."""
+    import sys
+    import types
+    boot = types.ModuleType("hopcap.lab.boot")
+    boot.BootArtifacts = boot.TronSession = object
+    for name in ("hopcap", "hopcap.lab"):
+        monkeypatch.setitem(sys.modules, name, types.ModuleType(name))
+    monkeypatch.setitem(sys.modules, "hopcap.lab.boot", boot)
+    monkeypatch.setenv("DATAX_HW_OUT", str(tmp_path))
+    monkeypatch.setenv("DATAX_HW_IMAGE", "stock")
+    spec = importlib.util.spec_from_file_location("tron_session", ROOT / "scripts" / "hw" / "tron_session.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+class _FakeTron:
+    def __init__(self, fail):
+        self.fail, self.powered_off = fail, 0
+        self.restored_sums = self.restore_error = None
+
+    def boot_exact(self):
+        if self.fail:
+            raise RuntimeError("ZynqMP production U-Boot handoff failed: ")
+        return "shell"
+
+    def restore_and_power_off(self):
+        self.powered_off += 1
+
+
+def test_tron_session_retries_a_failed_boot_once(monkeypatch, tmp_path, capsys):
+    """A failed JTAG boot is powered off and booted again from a fresh session
+    (the 2026-12-14 stock-image handoff flake); a second failure still fails."""
+    import pytest
+    ts = _tron_session_module(monkeypatch, tmp_path)
+    made = []
+    def factory(fails):
+        def new():
+            made.append(_FakeTron(fails[len(made)]))
+            return made[-1]
+        return new
+
+    session, shell = ts.boot(new_session=factory([True, False]))
+    assert shell == "shell" and session is made[1]
+    assert [s.powered_off for s in made] == [1, 0]     # the live one is main()'s to power off
+    assert "boot attempt 1/2 failed" in capsys.readouterr().out
+
+    made.clear()
+    with pytest.raises(RuntimeError, match="handoff failed"):
+        ts.boot(new_session=factory([True, True, False]))
+    assert len(made) == 2 and all(s.powered_off == 1 for s in made)
