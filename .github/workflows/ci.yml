@@ -78,10 +78,18 @@ jobs:
           python-version: "3.12"
       - name: Install Python package
         run: pip install -e . -r tests/python/requirements.txt
+      - name: Read the hopcap pin
+        id: hopcap
+        run: echo "rev=$(jq -r .hopcap.revision pins.json)" >> "$GITHUB_OUTPUT"
       - name: Check out hopcap at the pin (VRT golden vectors' --check)
-        run: |
-          git clone --filter=blob:none https://github.com/tfcollins/hopcap hopcap
-          git -C hopcap checkout "$(jq -r .hopcap.revision pins.json)"
+        # tfcollinsinc/hopcap is private: HOPCAP_READ_KEY is a read-only deploy key on it.
+        uses: actions/checkout@v4
+        with:
+          repository: tfcollinsinc/hopcap
+          ref: ${{ steps.hopcap.outputs.rev }}
+          ssh-key: ${{ secrets.HOPCAP_READ_KEY }}
+          path: hopcap
+          persist-credentials: false
       - name: pytest (emulator-backed, no skips allowed)
         env:
           DATAX_LIBRARY: ${{ github.workspace }}/build/libdatax.so
@@ -102,7 +110,17 @@ jobs:
           python-version: "3.12"
       - name: Version is consistent (CMake, datax.h, pyproject, CHANGELOG)
         run: python3 scripts/release/check_version.py
+      - name: Check out the support-matrix checker
+        # tfcollinsinc/datax_sdk_sdr is private, so pip cannot clone it anonymously.
+        # DATAX_SDK_READ_KEY is a read-only deploy key on that repository only.
+        uses: actions/checkout@v4
+        with:
+          repository: tfcollinsinc/datax_sdk_sdr
+          ref: 90c30782eb4d79ff1b703278fa07a99cdffd8f91
+          ssh-key: ${{ secrets.DATAX_SDK_READ_KEY }}
+          path: .datax_sdk_sdr
+          persist-credentials: false
       - name: Validate support.json
         run: |
-          pip install "git+https://github.com/tfcollins/datax_sdk_sdr@90c3078"
+          pip install ./.datax_sdk_sdr
           datax-support check support.json --repo-root .

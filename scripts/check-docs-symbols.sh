@@ -5,7 +5,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-url="${DATAX_DOCS_URL:-https://raw.githubusercontent.com/tfcollins/datax_sdk_sdr/main/docs/api-c-core.md}"
+url="${DATAX_DOCS_URL:-https://tfcollinsinc.github.io/datax-sdr-docs/_sources/api-c-core.md.txt}"
 
 page="$(curl -fsSL --retry 3 --max-time 30 "$url")"
 # Only symbol lines ("  datax_foo;"), so words in map comments are ignored.

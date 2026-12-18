@@ -5,7 +5,7 @@
 
 DataX SDR SDK core: a small, timed-SDR C API with Python bindings over
 libiio v1, Tick and vrt49. Specification and roadmap:
-<https://tfcollins.github.io/datax_sdk_sdr/>.
+<https://tfcollinsinc.github.io/datax-sdr-docs/>.
 
 Status: P1 (context, device, capabilities, Tick time, Python package), P2
 (immediate RX/TX streaming) and P3a (Tick scheduler, timed FHM tunes, device
