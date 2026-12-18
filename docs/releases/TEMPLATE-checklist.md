@@ -2,7 +2,7 @@
 
 Copy to `docs/releases/vX.Y.Z/checklist.md` and fill every Evidence cell with a
 link or a written value: an empty cell is an unfinished review. The items are
-the SDK's [release checklist](https://tfcollins.github.io/datax_sdk_sdr/checklists.html#release-checklist);
+the SDK's [release checklist](https://tfcollinsinc.github.io/datax-sdr-docs/checklists.html#release-checklist);
 see [RELEASING.md](../../RELEASING.md) for the procedure.
 
 - Release commit:

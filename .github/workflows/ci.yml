@@ -78,10 +78,18 @@ jobs:
           python-version: "3.12"
       - name: Install Python package
         run: pip install -e . -r tests/python/requirements.txt
+      - name: Read the hopcap pin
+        id: hopcap
+        run: echo "rev=$(jq -r .hopcap.revision pins.json)" >> "$GITHUB_OUTPUT"
       - name: Check out hopcap at the pin (VRT golden vectors' --check)
-        run: |
-          git clone --filter=blob:none https://github.com/tfcollins/hopcap hopcap
-          git -C hopcap checkout "$(jq -r .hopcap.revision pins.json)"
+        # tfcollinsinc/hopcap is private: HOPCAP_READ_KEY is a read-only deploy key on it.
+        uses: actions/checkout@v4
+        with:
+          repository: tfcollinsinc/hopcap
+          ref: ${{ steps.hopcap.outputs.rev }}
+          ssh-key: ${{ secrets.HOPCAP_READ_KEY }}
+          path: hopcap
+          persist-credentials: false
       - name: pytest (emulator-backed, no skips allowed)
         env:
           DATAX_LIBRARY: ${{ github.workspace }}/build/libdatax.so
