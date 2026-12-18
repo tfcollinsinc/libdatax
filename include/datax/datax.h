@@ -129,6 +129,34 @@ int datax_device_get_time_source(const struct datax_device *dev,
 /* Multi-chip sync (DATAX_CAP_MCS) */
 int datax_device_run_mcs(struct datax_device *dev);
 
+/*
+ * VITA 49 RX (the vrt49 framer, e.g. the ADRV9361-Z7035's timed-streaming
+ * path). datax_device_bind_vrt points the framer at this host, arms its time
+ * base on the PPS it shares with Tick, loads Tick's epoch on the same edge
+ * (device time becomes PPS-aligned, framer second N = device time
+ * N * tick_hz), and binds a UDP receiver to the device's RX streams. From
+ * then on RX streams (one channel) arrive over VRT and every block carries
+ * its exact timestamp_ticks; stream start enables the framer, stop disables
+ * it. Needs a Tick, the framer IIO device, and a vrt49 driver with
+ * v49_tb_pps_period. Re-aligning device time afterwards invalidates the
+ * binding: bind again. No RX stream may exist while binding or unbinding.
+ */
+struct datax_vrt_config {
+	const char *local_addr;     /* this host's IPv4 on the framer's link (required) */
+	unsigned int port;          /* UDP port to receive on; 0: 4991 */
+	const char *local_mac;      /* NULL: the MAC of local_addr's interface */
+	const char *board_addr;     /* the framer's source IPv4 (required) */
+	const char *board_mac;      /* NULL: 02:00:00:00:00:01 */
+	unsigned int board_port;    /* 0: same as port */
+	unsigned int stream_id;     /* 0: 0x01000000 */
+	unsigned int mtu;           /* bytes; 0: keep the framer's */
+	const char *pps_source;     /* NULL: keep the framer's ("tick" on the ADRV9361) */
+	int timeout_ms;             /* a blocking recv's packet wait; 0: 1000 */
+};
+
+int datax_device_bind_vrt(struct datax_device *dev, const struct datax_vrt_config *cfg);
+int datax_device_unbind_vrt(struct datax_device *dev);
+
 /* ---- Stream ---- */
 
 struct datax_stream_config {

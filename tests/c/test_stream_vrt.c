@@ -11,6 +11,10 @@
  *   test_stream_vrt stream
  *       bound to a live ad936x device (DATAX_TEST_URI, emulator): recv
  *       delivers the packets' samples and an overflow on a lost packet
+ *   test_stream_vrt stream_time
+ *       the same, with framer-like stamps and time parameters: every block's
+ *       timestamp_ticks is the Tick time of its first sample, across packet
+ *       boundaries, a PPS second and a lost packet
  *
  * A test frame carries its own index n: I = n & 0x7fff, Q = n >> 15.
  */
@@ -146,7 +150,16 @@ struct framer {
 	struct sockaddr_in to;
 	unsigned int count;   /* next pkt_count */
 	uint64_t next;        /* next frame index */
+	bool timed;           /* stamp like the framer (T_SPS beats per PPS second) */
 };
+
+/* stream_time: a 1 kHz sample beat, so frame i is k = i % 1000 beats after
+ * PPS second i / 1000, and the framer's fraction floor(k * q / 2^32) with
+ * q = 1 ms in ps (Q32) is exactly k * 1e9 ps. On a 50 MHz Tick that is
+ * i * 50000 ticks. */
+#define T_SPS 1000ull
+#define T_Q32 (1000000000ull << 32)
+#define T_TICK_HZ 50000000ull
 
 static void put32(uint8_t *p, uint32_t v)
 {
@@ -181,9 +194,17 @@ static void framer_send(struct framer *f, unsigned int type, uint32_t sid, unsig
 	put32(pkt + 4, sid);
 	put32(pkt + 8, 0x00a0c6);
 	put32(pkt + 12, 0xadc00010);
-	put32(pkt + 16, (uint32_t)f->next);
-	put32(pkt + 20, 0);
-	put32(pkt + 24, 0);
+	if (f->timed) {
+		uint64_t frac = (f->next % T_SPS) * (T_Q32 >> 32);
+
+		put32(pkt + 16, (uint32_t)(f->next / T_SPS));
+		put32(pkt + 20, (uint32_t)(frac >> 32));
+		put32(pkt + 24, (uint32_t)frac);
+	} else {
+		put32(pkt + 16, (uint32_t)f->next);
+		put32(pkt + 20, 0);
+		put32(pkt + 24, 0);
+	}
 	for (unsigned int k = 0; k < n; k++) {
 		uint64_t i = f->next + k;
 		int16_t iq[2] = { (int16_t)(i & 0x7fff), (int16_t)(i >> 15) };
@@ -405,6 +426,89 @@ static void test_stream(void)
 	printf("stream: ok\n");
 }
 
+static void expect_block_ticks(struct datax_stream *s, uint64_t first, bool disc)
+{
+	static int16_t buf[2 * 100];
+	struct datax_block_info info;
+	long n = datax_stream_recv(s, buf, 100, &info, 1000);
+
+	CHECK(n == 100);
+	frames((const uint8_t *)buf, 100, first);
+	if (info.timestamp_ticks != first * (T_TICK_HZ / T_SPS) || info.discontinuous != disc) {
+		fprintf(stderr, "block at frame %llu: ticks %llu disc %d, want %llu %d\n",
+			(unsigned long long)first, info.timestamp_ticks, info.discontinuous,
+			(unsigned long long)(first * (T_TICK_HZ / T_SPS)), disc);
+		exit(1);
+	}
+}
+
+static void test_stream_time(void)
+{
+	const char *uri = getenv("DATAX_TEST_URI");
+	struct datax_vrt_rx_config c = { .match_stream_id = true, .stream_id = SID,
+					 .timeout_ms = 200 };
+	struct datax_stream_config sc = { .direction = DATAX_RX, .channel_mask = 0x1,
+					  .block_samples = 100, .block_count = 4 };
+	static int16_t buf[2 * 100];
+	struct datax_block_info info;
+	struct datax_context *ctx;
+	struct datax_device *dev;
+	struct datax_stream *s;
+	struct datax_vrt_rx *v;
+	struct framer f;
+
+	CHECK(uri != NULL);
+	CHECK(datax_context_create_from_uri(uri, &ctx) == 0);
+	CHECK(datax_context_get_device(ctx, 0, &dev) == 0);
+	CHECK(datax_internal_vrt_rx_create(&c, &v) == 0);
+	CHECK(datax_internal_stream_bind_source(dev, DATAX_RX, &datax_internal_vrt_rx_ops, v) == 0);
+	f = framer_new(datax_internal_vrt_rx_port(v));
+	f.timed = true;
+	f.next = 1734;            /* PPS second 1, beat 734: the third block crosses second 2 */
+	CHECK(datax_stream_create(dev, &sc, &s) == 0);
+	CHECK(datax_stream_start(s) == 0);
+
+	/* No time parameters yet: blocks carry no time. */
+	for (unsigned int p = 0; p < 3; p++)
+		framer_send(&f, 1, SID, 49, true);           /* 1734..1880 */
+	settle();
+	CHECK(datax_stream_recv(s, buf, 100, &info, 1000) == 100);
+	frames((const uint8_t *)buf, 100, 1734);
+	CHECK(info.timestamp_ticks == 0);
+	/* From here every block is timed from its own first sample's packet. */
+	CHECK(datax_internal_vrt_rx_set_time(v, T_Q32, T_SPS, T_TICK_HZ) == 0);
+	for (unsigned int p = 0; p < 6; p++)
+		framer_send(&f, 1, SID, 49, true);           /* ..2174 */
+	settle();
+	expect_block_ticks(s, 1834, false);                  /* starts 2 frames into a packet */
+	expect_block_ticks(s, 1934, false);                  /* crosses PPS second 2 */
+	expect_block_ticks(s, 2034, false);
+
+	/* A lost packet: the block that takes the next sample is discontinuous,
+	 * and its time is still its own first sample's. */
+	framer_send(&f, 1, SID, 59, true);                   /* 2175..2233: block 2134 ends */
+	framer_send(&f, 1, SID, 49, false);                  /* 2234..2282 lost */
+	for (unsigned int p = 0; p < 5; p++)
+		framer_send(&f, 1, SID, 49, true);           /* 2283..2527 */
+	settle();
+	expect_block_ticks(s, 2134, false);
+	{
+		struct timespec ts = { 0, 150 * 1000 * 1000 };  /* past the 100 ms poll limit */
+
+		nanosleep(&ts, NULL);
+	}
+	expect_block_ticks(s, 2283, true);
+	expect_block_ticks(s, 2383, false);
+
+	CHECK(datax_stream_stop(s) == 0);
+	datax_stream_destroy(s);
+	CHECK(datax_internal_stream_bind_source(dev, DATAX_RX, NULL, NULL) == 0);
+	datax_context_destroy(ctx);
+	datax_internal_vrt_rx_free(v);
+	close(f.fd);
+	printf("stream_time: ok\n");
+}
+
 int main(int argc, char **argv)
 {
 	if (argc == 3 && !strcmp(argv[1], "vectors"))
@@ -413,8 +517,10 @@ int main(int argc, char **argv)
 		test_source();
 	else if (argc == 2 && !strcmp(argv[1], "stream"))
 		test_stream();
+	else if (argc == 2 && !strcmp(argv[1], "stream_time"))
+		test_stream_time();
 	else {
-		fprintf(stderr, "usage: %s vectors <json> | source | stream\n", argv[0]);
+		fprintf(stderr, "usage: %s vectors <json> | source | stream | stream_time\n", argv[0]);
 		return 2;
 	}
 	return 0;

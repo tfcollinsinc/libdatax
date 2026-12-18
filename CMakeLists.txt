@@ -71,6 +71,7 @@ set(DATAX_SOURCES
   src/stream_tag.c
   src/stream_timed.c
   src/stream_vrt.c
+  src/vrt_bind.c
   src/sched.c
   src/poller.c
   src/fhm.c
