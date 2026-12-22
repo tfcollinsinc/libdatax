@@ -396,11 +396,14 @@ if(DATAX_LIBIIO_BUILD)
     TIMEOUT 60)
   # Tron-like timing (wall-clock fake clock, 200 us per Tick access, 460 us
   # per FHM access): no tune of the hardware hop schedules completes late.
+  # This test uses wall-clock timing assertions and cannot run in parallel with
+  # other tests or it will flake under CPU starvation. Mark RUN_SERIAL.
   add_test(NAME test_fhm_realtime
     COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
             ${PROJECT_SOURCE_DIR}/tests/emu/adrv9009-zu11eg.xml $<TARGET_FILE:test_fhm> realtime)
   set_tests_properties(test_fhm_realtime PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    RUN_SERIAL TRUE
     TIMEOUT 180)
   # P3b Task 6: chip B's FHM on Tick GPIO bit 1 (fhm-b in the gate map),
   # one pipeline per chip.

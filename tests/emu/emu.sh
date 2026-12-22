@@ -36,27 +36,32 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
-free_port() {
-	python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'
+parse_port() {
+	# Extract port from "Listening on port <port>" in log.
+	python3 -c 'import re,sys; m=re.search(r"Listening on port (\d+)", sys.stdin.read()); print(m.group(1)) if m else sys.exit(1)'
 }
 
 port_open() {
 	python3 -c 'import socket,sys; socket.create_connection(("127.0.0.1",int(sys.argv[1])),1).close()' "$1" 2>/dev/null
 }
 
-# The port is released before iiod-emu binds it, so retry on a lost race.
+# Let iiod-emu choose its own port (port 0) and parse the actual port from the log.
+# This avoids the TOCTOU race: port 0 means "bind to any available", then we extract
+# the actual port from iiod-emu's "Listening on port <port>" message.
 started=0
 for _ in 1 2 3 4 5; do
-	port=$(free_port) || exit 2
 	: >"$log"
 	LD_LIBRARY_PATH="$DATAX_LIBIIO_BUILD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-		"$emu" -p "$port" "emu:$xml" >"$log" 2>&1 &
+		"$emu" -p 0 "emu:$xml" >"$log" 2>&1 &
 	pid=$!
+	port=""
 	for _ in $(seq 1 100); do
 		kill -0 "$pid" 2>/dev/null || break
-		if grep -q "Listening on port" "$log" && port_open "$port"; then
-			started=1
-			break
+		if port=$(grep "Listening on port" "$log" | parse_port); then
+			if port_open "$port"; then
+				started=1
+				break
+			fi
 		fi
 		sleep 0.1
 	done
