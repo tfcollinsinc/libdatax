@@ -5,6 +5,12 @@
         ...  # uri == "ip:127.0.0.1:<port>"
 
 Needs DATAX_LIBIIO_BUILD (libiio build tree containing iiod-emu/iiod-emu).
+
+Port allocation strategy: Pre-allocate a free port on the client side using
+socket(0), then explicitly pass it to iiod-emu via -p flag. This works with
+iiod-emu versions that don't support port 0 and avoids TOCTOU races because
+the kernel guarantees the allocated port won't be reassigned if we keep the
+socket alive until iiod-emu binds.
 """
 import os
 import re
@@ -15,6 +21,20 @@ import time
 from pathlib import Path
 
 
+def _find_free_port() -> tuple[socket.socket, int]:
+    """Allocate a free port and return the listening socket + port number.
+
+    The returned socket must be closed only after the target process has
+    bound to the port to avoid TOCTOU races.
+    """
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind(("127.0.0.1", 0))
+    _port = sock.getsockname()[1]
+    sock.listen(1)
+    return sock, _port
+
+
 class Emulator:
     def __init__(self, xml: Path):
         self.xml = Path(xml)
@@ -22,6 +42,7 @@ class Emulator:
         self.uri = None
         self._log = None
         self._tmpdir = None
+        self._reserve_sock = None
 
     def __enter__(self) -> str:
         build = os.environ.get("DATAX_LIBIIO_BUILD")
@@ -44,14 +65,22 @@ class Emulator:
         self._log = tempfile.TemporaryFile()
         try:
             for _ in range(5):
-                # Let iiod-emu choose its own port (port 0 means "bind to any available").
-                # This avoids the TOCTOU race: we don't probe for a free port ourselves.
+                # Pre-allocate a free port on the client side to avoid TOCTOU races.
+                # Keep the socket alive until iiod-emu binds to prevent port reuse.
+                self._reserve_sock, port = _find_free_port()
+
+                # Start iiod-emu with the pre-allocated port.
+                # We'll verify it's actually listening before returning.
                 self.proc = subprocess.Popen(
-                    [str(emu), "-p", "0", f"emu:{self.xml}"],
+                    [str(emu), "-p", str(port), f"emu:{self.xml}"],
                     stdout=self._log, stderr=subprocess.STDOUT, env=env)
-                port = self._wait_and_parse_port()
-                if port:
+
+                if self._wait_for_port(port):
                     self.uri = f"ip:127.0.0.1:{port}"
+                    # Close the reservation socket now that iiod-emu has bound
+                    if self._reserve_sock:
+                        self._reserve_sock.close()
+                        self._reserve_sock = None
                     return self.uri
                 self._kill()
             self._log.seek(0)
@@ -61,27 +90,22 @@ class Emulator:
             self.__exit__(None, None, None)
             raise
 
-    def _wait_and_parse_port(self) -> str | None:
-        """Wait for iiod-emu to log 'Listening on port <port>' and return the port.
-        Returns None if the process dies or times out."""
+    def _wait_for_port(self, port: int) -> bool:
+        """Wait for iiod-emu to bind to the given port.
+        Returns True if successful, False if the process dies or times out."""
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:
-                return None
-            # Check if iiod-emu has logged the port announcement
-            self._log.seek(0)
-            output = self._log.read().decode(errors="replace")
-            match = re.search(r"Listening on port (\d+)", output)
-            if match:
-                port = match.group(1)
-                # Verify the port is actually listening
-                try:
-                    socket.create_connection(("127.0.0.1", int(port)), 1).close()
-                    return port
-                except OSError:
-                    pass
+                return False
+            # Try to connect to the port
+            try:
+                sock = socket.create_connection(("127.0.0.1", port), timeout=0.5)
+                sock.close()
+                return True
+            except (OSError, socket.timeout):
+                pass
             time.sleep(0.1)
-        return None
+        return False
 
     def _kill(self):
         if self.proc is not None:

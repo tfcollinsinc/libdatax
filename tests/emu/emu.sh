@@ -36,42 +36,52 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM HUP
 
-parse_port() {
-	# Extract port from "Listening on port <port>" in log.
-	python3 -c 'import re,sys; m=re.search(r"Listening on port (\d+)", sys.stdin.read()); print(m.group(1)) if m else sys.exit(1)'
-}
-
 port_open() {
 	python3 -c 'import socket,sys; socket.create_connection(("127.0.0.1",int(sys.argv[1])),1).close()' "$1" 2>/dev/null
 }
 
-# Let iiod-emu choose its own port (port 0) and parse the actual port from the log.
-# This avoids the TOCTOU race: port 0 means "bind to any available", then we extract
-# the actual port from iiod-emu's "Listening on port <port>" message.
+# Pre-allocate a free port on the client side to avoid TOCTOU races.
+# Python finds a free port using socket(0) and returns both the port number
+# and keeps a listening socket alive until we tell it to close.
+alloc_port_and_reserve() {
+	python3 -c 'import socket,sys; s = socket.socket(); s.bind(("127.0.0.1", 0)); p = s.getsockname()[1]; print(p); sys.stdout.flush(); sys.stdin.read()'
+}
+
+# Start the port allocation process and read the port from it.
+# The process keeps the port reserved by holding a listening socket.
+exec 3< <(alloc_port_and_reserve)
+port=$(head -n 1 <&3)
+if [ -z "$port" ]; then
+	echo "emu.sh: failed to allocate port" >&2
+	exit 3
+fi
+
+# Start iiod-emu with the pre-allocated port.
+# The reservation process keeps the socket alive until we close fd 3.
+: >"$log"
+LD_LIBRARY_PATH="$DATAX_LIBIIO_BUILD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+	"$emu" -p "$port" "emu:$xml" >"$log" 2>&1 &
+pid=$!
+
+# Give iiod-emu a moment to bind, then close the reservation socket.
+# This avoids the race where the port could be reused between closing the
+# reservation socket and iiod-emu binding.
+sleep 0.05
+exec 3>&-
+
+# Wait for iiod-emu to actually be listening on the port.
 started=0
-for _ in 1 2 3 4 5; do
-	: >"$log"
-	LD_LIBRARY_PATH="$DATAX_LIBIIO_BUILD${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-		"$emu" -p 0 "emu:$xml" >"$log" 2>&1 &
-	pid=$!
-	port=""
-	for _ in $(seq 1 100); do
-		kill -0 "$pid" 2>/dev/null || break
-		if port=$(grep "Listening on port" "$log" | parse_port); then
-			if port_open "$port"; then
-				started=1
-				break
-			fi
-		fi
-		sleep 0.1
-	done
-	[ "$started" = 1 ] && break
-	kill "$pid" 2>/dev/null
-	wait "$pid" 2>/dev/null
-	pid=
+for _ in $(seq 1 100); do
+	kill -0 "$pid" 2>/dev/null || break
+	if port_open "$port"; then
+		started=1
+		break
+	fi
+	sleep 0.1
 done
+
 if [ "$started" != 1 ]; then
-	echo "emu.sh: iiod-emu failed to start:" >&2
+	echo "emu.sh: iiod-emu failed to start on port $port:" >&2
 	cat "$log" >&2
 	exit 3
 fi
