@@ -42,7 +42,8 @@ jobs:
             -DWITH_SERIAL_BACKEND=OFF -DHAVE_DNS_SD=OFF -DWITH_EXAMPLES=OFF
           cmake --build libiio/build -j"$(nproc)"
 
-  test:
+  # Build and test jobs run in parallel, all depending on cached libiio.
+  ctest:
     needs: libiio
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -63,16 +64,61 @@ jobs:
           fail-on-cache-miss: true
       - name: Install runtime/build dependencies
         run: sudo apt-get update && sudo apt-get install -y $LIBIIO_APT
-      - name: Build libdatax
+      - name: Build libdatax (Debug)
         run: |
           cmake -S . -B build -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
           cmake --build build -j"$(nproc)"
-      - name: ctest
-        run: ctest --test-dir build --output-on-failure
+      - name: ctest (parallel, real-time gate serial)
+        run: ctest --test-dir build --output-on-failure -j"$(nproc)"
+
+  build-release:
+    needs: libiio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DATAX_LIBIIO_BUILD: ${{ github.workspace }}/libiio/build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read libiio pin
+        id: pin
+        run: echo "rev=$(jq -r .libiio.revision pins.json)" >> "$GITHUB_OUTPUT"
+      - name: Restore libiio cache
+        uses: actions/cache/restore@v4
+        with:
+          path: libiio
+          key: libiio-${{ runner.os }}-ubuntu-24.04-${{ steps.pin.outputs.rev }}
+          fail-on-cache-miss: true
+      - name: Install runtime/build dependencies
+        run: sudo apt-get update && sudo apt-get install -y $LIBIIO_APT
       - name: Release build (-O2 turns on -Wformat-truncation under -Werror)
         run: |
           cmake -S . -B build-release -DCMAKE_BUILD_TYPE=Release -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
           cmake --build build-release -j"$(nproc)"
+
+  pytest:
+    needs: libiio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DATAX_LIBIIO_BUILD: ${{ github.workspace }}/libiio/build
+      DATAX_REQUIRE_EMU: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read libiio pin
+        id: pin
+        run: echo "rev=$(jq -r .libiio.revision pins.json)" >> "$GITHUB_OUTPUT"
+      - name: Restore libiio cache
+        uses: actions/cache/restore@v4
+        with:
+          path: libiio
+          key: libiio-${{ runner.os }}-ubuntu-24.04-${{ steps.pin.outputs.rev }}
+          fail-on-cache-miss: true
+      - name: Install runtime/build dependencies
+        run: sudo apt-get update && sudo apt-get install -y $LIBIIO_APT
+      - name: Build libdatax (Debug)
+        run: |
+          cmake -S . -B build -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
+          cmake --build build -j"$(nproc)"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -90,11 +136,40 @@ jobs:
           ssh-key: ${{ secrets.HOPCAP_READ_KEY }}
           path: hopcap
           persist-credentials: false
-      - name: pytest (emulator-backed, no skips allowed)
+      - name: pytest (emulator-backed, no skips allowed, parallel with xdist)
         env:
           DATAX_LIBRARY: ${{ github.workspace }}/build/libdatax.so
           HOPCAP_SRC: ${{ github.workspace }}/hopcap
-        run: python -m pytest -q -rs tests/python
+        run: python -m pytest -q -rs -n auto tests/python
+
+  hw-collect:
+    needs: libiio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      DATAX_LIBIIO_BUILD: ${{ github.workspace }}/libiio/build
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read libiio pin
+        id: pin
+        run: echo "rev=$(jq -r .libiio.revision pins.json)" >> "$GITHUB_OUTPUT"
+      - name: Restore libiio cache
+        uses: actions/cache/restore@v4
+        with:
+          path: libiio
+          key: libiio-${{ runner.os }}-ubuntu-24.04-${{ steps.pin.outputs.rev }}
+          fail-on-cache-miss: true
+      - name: Install runtime/build dependencies
+        run: sudo apt-get update && sudo apt-get install -y $LIBIIO_APT
+      - name: Build libdatax (Debug)
+        run: |
+          cmake -S . -B build -DDATAX_LIBIIO_SOURCE=libiio -DDATAX_LIBIIO_BUILD=libiio/build
+          cmake --build build -j"$(nproc)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python package
+        run: pip install -e . -r tests/python/requirements.txt
       - name: Hardware suite collects without a board
         env:
           DATAX_LIBRARY: ${{ github.workspace }}/build/libdatax.so
