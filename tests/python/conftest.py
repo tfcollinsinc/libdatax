@@ -437,25 +437,3 @@ def make_rig():
         r.close()
     for e in emus:
         e.__exit__(None, None, None)
-
-
-# ---- Test for strict no-skip gate validation under DATAX_REQUIRE_EMU=1 --------
-#
-# This test verifies that the strict no-skip enforcement still works when
-# running under pytest-xdist (-n auto). It is excluded from normal runs by
-# default and must be explicitly enabled to verify the gate still fails on skips.
-
-def test_strict_no_skip_gate_validation(request):
-    """Verify DATAX_REQUIRE_EMU=1 converts skips to failures (xdist-safe).
-
-    This test is marked skip=True by default (see pytest.ini or pyproject.toml).
-    To verify the gate works, run: pytest -k test_strict_no_skip_gate_validation
-    with DATAX_REQUIRE_EMU=1 set, and expect this test to FAIL (not skip).
-    """
-    if os.environ.get("DATAX_REQUIRE_EMU") == "1":
-        # Under strict mode, this skip will be converted to failure by our hook.
-        # This test proves the gate still works.
-        pytest.skip("Intentional skip to verify strict no-skip gate works (should fail under DATAX_REQUIRE_EMU=1)")
-    else:
-        # When not in strict mode, just skip gracefully.
-        pytest.skip("DATAX_REQUIRE_EMU not set; test only validates strict gate under xdist")

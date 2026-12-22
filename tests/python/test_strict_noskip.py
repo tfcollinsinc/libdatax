@@ -21,9 +21,13 @@ ROOT = TEST_DIR.parents[1]
 def _run_pytest_scenario(scenario_code: str, with_xdist: bool = False, require_emu: bool = False) -> tuple[int, str]:
     """Run a pytest scenario in a subprocess and return (exit_code, output).
 
+    The subprocess is run from the project root with --confcutdir set to the
+    project root, ensuring it loads the real project conftest.py (which contains
+    the DATAX_REQUIRE_EMU strict hooks), not a temp conftest.
+
     Args:
         scenario_code: Python code defining test cases that will skip
-        with_xdist: If True, run with pytest -n auto
+        with_xdist: If True, run with pytest -n 2 (bounded, no nested oversubscription)
         require_emu: If True, set DATAX_REQUIRE_EMU=1
 
     Returns:
@@ -32,30 +36,23 @@ def _run_pytest_scenario(scenario_code: str, with_xdist: bool = False, require_e
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir = Path(tmpdir)
 
-        # Create a conftest.py that imports the real one
-        conftest = tmpdir / "conftest.py"
-        conftest.write_text(f"""
-import sys
-sys.path.insert(0, {str(TEST_DIR)!r})
-from conftest import *
-""")
-
         # Create the test module with the scenario
         test_file = tmpdir / "test_scenario.py"
         test_file.write_text(scenario_code)
 
-        # Run pytest
+        # Run pytest from the project root (ROOT) with explicit --confcutdir
+        # so pytest finds the project's conftest.py and loads the strict hooks.
         env = os.environ.copy()
         if require_emu:
             env["DATAX_REQUIRE_EMU"] = "1"
         else:
             env.pop("DATAX_REQUIRE_EMU", None)
 
-        cmd = [sys.executable, "-m", "pytest", "-q", str(test_file)]
+        cmd = [sys.executable, "-m", "pytest", "-q", "--confcutdir", str(TEST_DIR), str(test_file)]
         if with_xdist:
-            cmd.extend(["-n", "auto"])
+            cmd.extend(["-n", "2"])
 
-        result = subprocess.run(cmd, cwd=str(tmpdir), env=env,
+        result = subprocess.run(cmd, cwd=str(ROOT), env=env,
                                capture_output=True, text=True)
         output = result.stdout + result.stderr
         return result.returncode, output
@@ -85,8 +82,9 @@ def test_runtime_skip():
     code, output = _run_pytest_scenario(scenario, with_xdist=False, require_emu=True)
     # With strict mode, skip should fail
     assert code != 0, f"Expected exit non-zero (strict no-skip), got {code}.\nOutput:\n{output}"
-    assert "DATAX_REQUIRE_EMU=1" in output or "failed" in output.lower(), \
-        f"Expected strict-mode failure message, got:\n{output}"
+    # Check for the specific strict-mode failure indication
+    assert "DATAX_REQUIRE_EMU=1" in output or ("skip" in output.lower() and "failed" in output.lower()), \
+        f"Expected DATAX_REQUIRE_EMU strict-mode token in output, got:\n{output}"
 
 
 def test_collection_skip_with_strict_mode_fails():
@@ -102,8 +100,9 @@ def test_collection_skip():
     code, output = _run_pytest_scenario(scenario, with_xdist=False, require_emu=True)
     # With strict mode, collection-time skip should fail
     assert code != 0, f"Expected exit non-zero (strict no-skip), got {code}.\nOutput:\n{output}"
-    assert "DATAX_REQUIRE_EMU=1" in output or "failed" in output.lower(), \
-        f"Expected strict-mode failure message, got:\n{output}"
+    # Check for the specific strict-mode failure indication
+    assert "DATAX_REQUIRE_EMU=1" in output or ("skip" in output.lower() and "failed" in output.lower()), \
+        f"Expected DATAX_REQUIRE_EMU strict-mode token in output, got:\n{output}"
 
 
 def test_xdist_worker_skip_with_strict_mode_fails():
@@ -121,6 +120,9 @@ def test_xdist_worker_skip():
     code, output = _run_pytest_scenario(scenario, with_xdist=True, require_emu=True)
     # With strict mode and xdist, skip should fail in the worker
     assert code != 0, f"Expected exit non-zero (xdist + strict no-skip), got {code}.\nOutput:\n{output}"
+    # Verify the strict gate was applied
+    assert "DATAX_REQUIRE_EMU=1" in output or ("skip" in output.lower() and "failed" in output.lower()), \
+        f"Expected DATAX_REQUIRE_EMU strict-mode token in xdist output, got:\n{output}"
 
 
 def test_xdist_multiple_workers_strict_mode():
