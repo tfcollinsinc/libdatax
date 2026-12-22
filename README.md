@@ -71,9 +71,15 @@ Examples live under `examples/python/`. The emulator-backed tests need
 emulator backend (`-DWITH_EMU_BACKEND=ON -DWITH_IIOD_EMU=ON`; USB, serial,
 DNS-SD, tests, docs and examples off). The checkout and build tree are cached
 under the key `libiio-<os>-ubuntu-24.04-<revision>` (the runner image is pinned), so a cold build happens only when the pin
-changes. The `test` job (5 minute limit) restores that cache, builds libdatax,
-runs ctest and pytest with `DATAX_LIBIIO_BUILD` set. The `docs-symbols`
-workflow checks that every public symbol in `src/libdatax.map` is documented
+changes.
+
+Parallel jobs (all depend on `libiio` cache):
+- **`ctest`** (10 min timeout): builds libdatax Debug, runs `ctest -j$(nproc)` with strict `DATAX_REQUIRE_EMU=1`
+- **`build-release`** (10 min timeout): builds libdatax Release (compile flags validation)
+- **`pytest`** (10 min timeout): builds libdatax Debug, installs Python package, runs `pytest -n auto` (xdist parallel) with strict `DATAX_REQUIRE_EMU=1`
+- **`hw-collect`** (10 min timeout): builds libdatax Debug, runs hardware test collection (fixtures only, no hardware)
+
+The `docs-symbols` workflow checks that every public symbol in `src/libdatax.map` is documented
 in the SDK docs (`scripts/check-docs-symbols.sh`).
 
 ## Support manifest
