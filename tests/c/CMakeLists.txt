@@ -324,6 +324,7 @@ if(DATAX_LIBIIO_BUILD)
   # Scheduler core and poller (Task 2): the fake bound to a device of a
   # fixture without Tick. adrv9009 runs every test (GPIO bit 0 reserved);
   # ad936x checks that its family reserves no line.
+  # Uses polling and timing-dependent assertions; serialize to avoid races.
   add_executable(test_sched test_sched.c)
   target_link_libraries(test_sched PRIVATE datax datax_fake_tick Threads::Threads)
   target_include_directories(test_sched PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -339,9 +340,12 @@ if(DATAX_LIBIIO_BUILD)
               ${PROJECT_SOURCE_DIR}/tests/emu/${xml}.xml $<TARGET_FILE:test_sched> ${mode})
     set_tests_properties(test_sched_${mode} PROPERTIES
       ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+      RUN_SERIAL TRUE
       TIMEOUT 120)
   endforeach()
   # Device time, PPS alignment and the internal-clock fallback (fake Tick).
+  # Uses msleep and timing checks on device time progression; serialize to avoid
+  # timing races under parallel execution.
   add_executable(test_devtime test_devtime.c)
   target_link_libraries(test_devtime PRIVATE datax datax_fake_tick Threads::Threads)
   target_include_directories(test_devtime PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -353,6 +357,7 @@ if(DATAX_LIBIIO_BUILD)
             ${PROJECT_SOURCE_DIR}/tests/emu/adrv9009-zu11eg.xml $<TARGET_FILE:test_devtime>)
   set_tests_properties(test_devtime PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    RUN_SERIAL TRUE
     TIMEOUT 120)
   # datax_device_bind_vrt: fake Tick + fake vrt49 framer on one PPS (ad936x).
   add_executable(test_vrt_bind test_vrt_bind.c)
@@ -368,6 +373,8 @@ if(DATAX_LIBIIO_BUILD)
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
     TIMEOUT 120)
   # FHM timed tunes (Task 4): fake Tick + fake Talise FHM on the adrv9009 pair.
+  # test_fhm uses nanosleep and background pollers for device time management
+  # (see libdatax#34 flake). Serialize to avoid CPU starvation under -j.
   add_executable(test_fhm test_fhm.c)
   target_link_libraries(test_fhm PRIVATE datax datax_fake_tick iio_dep Threads::Threads)
   target_include_directories(test_fhm PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -379,6 +386,7 @@ if(DATAX_LIBIIO_BUILD)
             ${PROJECT_SOURCE_DIR}/tests/emu/adrv9009-zu11eg.xml $<TARGET_FILE:test_fhm>)
   set_tests_properties(test_fhm PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    RUN_SERIAL TRUE
     TIMEOUT 120)
   # AD936x FastLock timed tunes (P4): fake Tick + fake AD9361 FastLock seam.
   add_executable(test_fastlock test_fastlock.c)
@@ -409,11 +417,14 @@ if(DATAX_LIBIIO_BUILD)
     TIMEOUT 60)
   # Tron-like timing (wall-clock fake clock, 200 us per Tick access, 460 us
   # per FHM access): no tune of the hardware hop schedules completes late.
+  # This test uses wall-clock timing assertions and cannot run in parallel with
+  # other tests or it will flake under CPU starvation. Mark RUN_SERIAL.
   add_test(NAME test_fhm_realtime
     COMMAND ${PROJECT_SOURCE_DIR}/tests/emu/emu.sh
             ${PROJECT_SOURCE_DIR}/tests/emu/adrv9009-zu11eg.xml $<TARGET_FILE:test_fhm> realtime)
   set_tests_properties(test_fhm_realtime PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    RUN_SERIAL TRUE
     TIMEOUT 180)
   # P3b Task 6: chip B's FHM on Tick GPIO bit 1 (fhm-b in the gate map),
   # one pipeline per chip.
@@ -434,7 +445,8 @@ if(DATAX_LIBIIO_BUILD)
     TIMEOUT 120)
   # The internal hook contract (src/scheduler.h) for Task 4: compiled from
   # the library sources, since the hooks and datax_sched_enqueue are not
-  # exported.
+  # exported. Uses scheduler timing hooks with timing-dependent assertions;
+  # serialize to avoid races.
   add_executable(test_sched_hooks test_sched_hooks.c ${DATAX_SOURCES})
   target_link_libraries(test_sched_hooks PRIVATE iio_dep datax_fake_tick Threads::Threads)
   target_include_directories(test_sched_hooks PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -446,11 +458,14 @@ if(DATAX_LIBIIO_BUILD)
             ${PROJECT_SOURCE_DIR}/tests/emu/adrv9009-zu11eg.xml $<TARGET_FILE:test_sched_hooks>)
   set_tests_properties(test_sched_hooks PROPERTIES
     ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
+    RUN_SERIAL TRUE
     TIMEOUT 120)
   # Timed streams (P3b Task 3): start_at, the targeted cancel and re-feed,
   # forced open, TX preload, on the fake Tick and the fake DMA at 1 MSPS.
   # Compiled from the library sources (it reads the scheduler's table and
   # enqueues raw commands); one ctest per test.
+  # All 60+ tests use timing-dependent assertions on start_at dispatch and
+  # guard margins; use RESOURCE_LOCK to serialize them as a group.
   add_executable(test_stream_timed test_stream_timed.c ${DATAX_SOURCES})
   target_link_libraries(test_stream_timed PRIVATE iio_dep datax_fake_tick Threads::Threads)
   target_include_directories(test_stream_timed PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
@@ -496,7 +511,9 @@ if(DATAX_LIBIIO_BUILD)
               $<TARGET_FILE:test_stream_timed> ${tt})
     set_tests_properties(stream_timed_${tt} PROPERTIES
       ENVIRONMENT "DATAX_LIBIIO_BUILD=${DATAX_LIBIIO_BUILD}"
-      LABELS stream_timed TIMEOUT 120)
+      LABELS stream_timed
+      RESOURCE_LOCK stream_timed_resource
+      TIMEOUT 120)
   endforeach()
   if(VALGRIND)
     add_test(NAME stream_timed_destroy_valgrind

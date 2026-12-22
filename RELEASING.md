@@ -2,7 +2,7 @@
 
 A release is a tag `vX.Y.Z` on `main` plus a GitHub release that carries the
 source, the Python package, the release pins and the completed release
-checklist. The SDK's [release checklist](https://tfcollins.github.io/datax_sdk_sdr/checklists.html#release-checklist)
+checklist. The SDK's [release checklist](https://tfcollinsinc.github.io/datax-sdr-docs/checklists.html#release-checklist)
 says what must be true; this page is how to get there in this repository.
 
 ## What a release contains
@@ -58,7 +58,7 @@ SONAME follows the major version.
    is missing, builds and tests the tag, and opens a **draft** GitHub release
    with the artifacts.
 8. **Publish** the draft after reading it. Then, in
-   [datax_sdk_sdr](https://github.com/tfcollins/datax_sdk_sdr): pin libdatax at
+   [datax_sdk_sdr](https://github.com/tfcollinsinc/datax_sdk_sdr): pin libdatax at
    the tag in `sources.json`, link the release pins from the README's "Support
    evidence and release pins", and mark the milestone done in `plan/plan.yaml`.
 

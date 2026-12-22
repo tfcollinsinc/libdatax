@@ -1,5 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Shared fixtures: the libdatax shared object and the vendored Tick model."""
+"""Shared fixtures: the libdatax shared object and the vendored Tick model.
+
+This module is xdist-safe: each pytest-xdist worker gets its own Python process
+with isolated module state (fixtures, sys.path, globals). Emulator instances
+are per-fixture/per-test with unique temp dirs, ensuring no cross-worker collisions.
+The strict DATAX_REQUIRE_EMU=1 no-skip gate (pytest_runtest_makereport,
+pytest_make_collect_report hooks) works under -n auto.
+"""
 
 import ctypes
 import os
