@@ -12,6 +12,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import pytest
+
 
 # Directory containing this test file
 TEST_DIR = Path(__file__).resolve().parent
@@ -21,9 +23,9 @@ ROOT = TEST_DIR.parents[1]
 def _run_pytest_scenario(scenario_code: str, with_xdist: bool = False, require_emu: bool = False) -> tuple[int, str]:
     """Run a pytest scenario in a subprocess and return (exit_code, output).
 
-    The subprocess is run from the project root with --confcutdir set to the
-    project root, ensuring it loads the real project conftest.py (which contains
-    the DATAX_REQUIRE_EMU strict hooks), not a temp conftest.
+    The subprocess test file is created physically inside TEST_DIR (tests/python),
+    so pytest's normal upward conftest discovery loads tests/python/conftest.py
+    (which contains the DATAX_REQUIRE_EMU strict hooks) in both serial and xdist workers.
 
     Args:
         scenario_code: Python code defining test cases that will skip
@@ -33,22 +35,23 @@ def _run_pytest_scenario(scenario_code: str, with_xdist: bool = False, require_e
     Returns:
         (exit_code, combined_output)
     """
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(dir=TEST_DIR, prefix=".strict-noskip-") as tmpdir:
         tmpdir = Path(tmpdir)
 
-        # Create the test module with the scenario
+        # Create the test module with the scenario inside TEST_DIR
         test_file = tmpdir / "test_scenario.py"
         test_file.write_text(scenario_code)
 
-        # Run pytest from the project root (ROOT) with explicit --confcutdir
-        # so pytest finds the project's conftest.py and loads the strict hooks.
+        # Run pytest from the project root (ROOT) with the explicit test file path.
+        # pytest's normal upward conftest discovery from the file location loads
+        # tests/python/conftest.py in both serial and xdist workers.
         env = os.environ.copy()
         if require_emu:
             env["DATAX_REQUIRE_EMU"] = "1"
         else:
             env.pop("DATAX_REQUIRE_EMU", None)
 
-        cmd = [sys.executable, "-m", "pytest", "-q", "--confcutdir", str(TEST_DIR), str(test_file)]
+        cmd = [sys.executable, "-m", "pytest", "-q", str(test_file)]
         if with_xdist:
             cmd.extend(["-n", "2"])
 
@@ -80,29 +83,74 @@ def test_runtime_skip():
     pytest.skip("intentional skip")
 """
     code, output = _run_pytest_scenario(scenario, with_xdist=False, require_emu=True)
-    # With strict mode, skip should fail
-    assert code != 0, f"Expected exit non-zero (strict no-skip), got {code}.\nOutput:\n{output}"
-    # Check for the specific strict-mode failure indication
-    assert "DATAX_REQUIRE_EMU=1" in output or ("skip" in output.lower() and "failed" in output.lower()), \
-        f"Expected DATAX_REQUIRE_EMU strict-mode token in output, got:\n{output}"
+    # With strict mode, skip should fail (exit code 1: test failed)
+    assert code == 1, f"Expected exit 1 (strict no-skip), got {code}.\nOutput:\n{output}"
+    # Check for the exact strict-mode failure text
+    assert "DATAX_REQUIRE_EMU=1:" in output, \
+        f"Expected exact token 'DATAX_REQUIRE_EMU=1:' in output, got:\n{output}"
 
 
-def test_collection_skip_with_strict_mode_fails():
-    """Test that collection-time skips FAIL under DATAX_REQUIRE_EMU=1."""
+def test_runtest_setup_skip_with_strict_mode_fails():
+    """Test that runtest-setup-time skips FAIL under DATAX_REQUIRE_EMU=1.
+
+    This uses @pytest.mark.skipif, which skips during runtest setup, not collection.
+    """
     scenario = """
 import pytest
-import sys
 
-@pytest.mark.skipif(True, reason="intentional collection-time skip")
-def test_collection_skip():
+@pytest.mark.skipif(True, reason="intentional runtest-setup skip")
+def test_runtest_setup_skip():
     pass
 """
     code, output = _run_pytest_scenario(scenario, with_xdist=False, require_emu=True)
-    # With strict mode, collection-time skip should fail
-    assert code != 0, f"Expected exit non-zero (strict no-skip), got {code}.\nOutput:\n{output}"
-    # Check for the specific strict-mode failure indication
-    assert "DATAX_REQUIRE_EMU=1" in output or ("skip" in output.lower() and "failed" in output.lower()), \
-        f"Expected DATAX_REQUIRE_EMU strict-mode token in output, got:\n{output}"
+    # With strict mode, runtest-setup skip should fail (exit code 1: test failed)
+    assert code == 1, f"Expected exit 1 (strict no-skip), got {code}.\nOutput:\n{output}"
+    # Check for the exact strict-mode failure text
+    assert "DATAX_REQUIRE_EMU=1:" in output, \
+        f"Expected exact token 'DATAX_REQUIRE_EMU=1:' in output, got:\n{output}"
+
+
+def test_module_level_collection_skip_with_strict_mode_fails_serial():
+    """Test that module-level collection skips FAIL under DATAX_REQUIRE_EMU=1 (serial).
+
+    This uses pytest.skip(..., allow_module_level=True) at module import, which skips
+    during collection (not runtest setup). Serial pytest returns exit 2 on collection errors.
+    """
+    scenario = """
+import pytest
+
+pytest.skip("intentional module-level collection skip", allow_module_level=True)
+
+def test_should_be_skipped():
+    pass
+"""
+    code, output = _run_pytest_scenario(scenario, with_xdist=False, require_emu=True)
+    # With strict mode and module-level collection skip, serial exit should be 2 (collection error)
+    assert code == 2, f"Expected exit 2 (module-level collection skip, serial), got {code}.\nOutput:\n{output}"
+    # Check for the exact strict-mode failure text
+    assert "DATAX_REQUIRE_EMU=1:" in output, \
+        f"Expected exact token 'DATAX_REQUIRE_EMU=1:' in output, got:\n{output}"
+
+
+def test_module_level_collection_skip_with_strict_mode_fails_xdist():
+    """Test that module-level collection skips FAIL under DATAX_REQUIRE_EMU=1 (xdist).
+
+    xdist surfaces collection failures via a nonzero exit (may not be exactly 2).
+    """
+    scenario = """
+import pytest
+
+pytest.skip("intentional module-level collection skip", allow_module_level=True)
+
+def test_should_be_skipped():
+    pass
+"""
+    code, output = _run_pytest_scenario(scenario, with_xdist=True, require_emu=True)
+    # With strict mode and module-level collection skip under xdist, exit should be nonzero
+    assert code != 0, f"Expected exit nonzero (module-level collection skip, xdist), got {code}.\nOutput:\n{output}"
+    # Check for the exact strict-mode failure text
+    assert "DATAX_REQUIRE_EMU=1:" in output, \
+        f"Expected exact token 'DATAX_REQUIRE_EMU=1:' in output, got:\n{output}"
 
 
 def test_xdist_worker_skip_with_strict_mode_fails():
@@ -118,11 +166,11 @@ def test_xdist_worker_skip():
     pytest.skip("intentional skip in worker")
 """
     code, output = _run_pytest_scenario(scenario, with_xdist=True, require_emu=True)
-    # With strict mode and xdist, skip should fail in the worker
-    assert code != 0, f"Expected exit non-zero (xdist + strict no-skip), got {code}.\nOutput:\n{output}"
-    # Verify the strict gate was applied
-    assert "DATAX_REQUIRE_EMU=1" in output or ("skip" in output.lower() and "failed" in output.lower()), \
-        f"Expected DATAX_REQUIRE_EMU strict-mode token in xdist output, got:\n{output}"
+    # With strict mode and xdist, skip should fail (exit code 1: test failed)
+    assert code == 1, f"Expected exit 1 (xdist + strict no-skip), got {code}.\nOutput:\n{output}"
+    # Verify the exact strict gate text was applied
+    assert "DATAX_REQUIRE_EMU=1:" in output, \
+        f"Expected exact token 'DATAX_REQUIRE_EMU=1:' in xdist output, got:\n{output}"
 
 
 def test_xdist_multiple_workers_strict_mode():
@@ -142,8 +190,11 @@ def test_worker_3():
     assert True
 """
     code, output = _run_pytest_scenario(scenario, with_xdist=True, require_emu=True)
-    # With strict mode and xdist, any skip should fail the entire run
-    assert code != 0, f"Expected exit non-zero (xdist multiple workers + strict), got {code}.\nOutput:\n{output}"
+    # With strict mode and xdist, any skip should fail the entire run (exit code 1)
+    assert code == 1, f"Expected exit 1 (xdist multiple workers + strict), got {code}.\nOutput:\n{output}"
+    # Verify the exact strict gate text
+    assert "DATAX_REQUIRE_EMU=1:" in output, \
+        f"Expected exact token 'DATAX_REQUIRE_EMU=1:' in output, got:\n{output}"
 
 
 def test_strict_mode_allows_xfail():
