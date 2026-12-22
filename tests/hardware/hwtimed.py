@@ -56,10 +56,14 @@ def image_skip_reason(image, marker_names):
     CTRL_IN[3:1], i.e. hopcap's adrv9361 image on the ADRV9361-Z7035 (lablp).
     The ZU11EG suites (``p3a``: FHM trigger and PPS selector, ``p3b``) do not
     apply on that image.
+    ``vrt``: the Z7035's timed RX path, the vrt49 framer's stream: hopcap's
+    adrv9361 image too.
     """
     names = set(marker_names)
     if image != "adrv9361" and "fastlock" in names:
         return "AD936x FastLock test: needs DATAX_HW_IMAGE=adrv9361 (lablp)"
+    if image != "adrv9361" and "vrt" in names:
+        return "Z7035 VRT RX test: needs DATAX_HW_IMAGE=adrv9361 (lablp)"
     if image == "adrv9361" and "p3a" in names:
         return "ZU11EG FHM timed-control test; the AD936x runs test_hw_fastlock"
     if image == "stock" and "p3a" in names:

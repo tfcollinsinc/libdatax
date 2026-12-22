@@ -193,6 +193,30 @@ class Device(_ChannelProps):
         arr = (c_ull * len(freqs_hz))(*[int(f) for f in freqs_hz])
         self._call(get_lib().datax_device_stage_hop_table(self._ptr, arr, len(freqs_hz)))
 
+    def bind_vrt(self, local_addr, board_addr, *, port=0, local_mac=None, board_mac=None,
+                 board_port=0, stream_id=0, mtu=0, pps_source=None, timeout_ms=0):
+        """Receive this device's RX streams over VITA 49 from the vrt49 framer
+        (``datax_device_bind_vrt``): the framer is pointed at ``local_addr``
+        (this host, on the framer's link), its time base armed on the PPS it
+        shares with Tick, and Tick's epoch loaded on the same edge, so every
+        received block carries an exact ``timestamp_ticks``. Defaults: port
+        4991, ``local_mac`` from ``local_addr``'s interface, stream ID
+        0x01000000. No RX stream may exist."""
+        self._check()
+
+        def b(v):
+            return v.encode() if v else None
+        from ._lib import VrtConfigC
+        cfg = VrtConfigC(b(local_addr), int(port), b(local_mac), b(board_addr), b(board_mac),
+                         int(board_port), int(stream_id), int(mtu), b(pps_source),
+                         int(timeout_ms))
+        self._call(get_lib().datax_device_bind_vrt(self._ptr, C.byref(cfg)))
+
+    def unbind_vrt(self):
+        """Back to libiio RX streams; the framer is disabled. No RX stream may exist."""
+        self._check()
+        self._call(get_lib().datax_device_unbind_vrt(self._ptr))
+
     def rx_stream(self, channels=(0,), block_samples=65536, block_count=4):
         """A new, unstarted RxStream (``with`` starts it). Needs numpy."""
         from .stream import RxStream

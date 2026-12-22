@@ -26,6 +26,8 @@ LIBDATAX_0.1 {
     datax_device_stage_hop_table;
     datax_device_get_time;
     datax_device_set_time_next_pps;
+    datax_device_bind_vrt;
+    datax_device_unbind_vrt;
     datax_device_get_time_source;
     datax_device_run_mcs;
     datax_stream_create;
@@ -76,6 +78,8 @@ LIBDATAX_0.1 {
     datax_internal_vrt_rx_port;
     datax_internal_vrt_rx_stats;
     datax_internal_vrt_rx_block_stamp;
+    datax_internal_vrt_rx_set_time;
+    datax_internal_vrt_bind_framer_fake;
     datax_internal_vrt_rx_ops;
   local:
     *;

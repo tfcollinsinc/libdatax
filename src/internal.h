@@ -13,6 +13,7 @@ struct iio_device;
 struct datax_stream;
 struct datax_tick_ops;
 struct datax_stream_src_ops;
+struct datax_vrt_rx;
 
 enum datax_family {
 	DATAX_FAMILY_UNKNOWN,
@@ -107,6 +108,14 @@ struct datax_device {
 	const struct datax_tick_ops *fl_ops;
 	void *fl_h;
 	struct datax_fastlock *fastlock;
+	/* VITA 49 RX binding (vrt_bind.c): the vrt49 framer's attributes through
+	 * ops of the Tick seam's shape (bound at datax_device_bind_vrt to the
+	 * context's vrt49_framer; tests bind a fake first with
+	 * datax_internal_vrt_bind_framer_fake), and the RX source bound to the
+	 * device's RX streams while datax_device_bind_vrt holds. */
+	const struct datax_tick_ops *vrt_fr_ops;
+	void *vrt_fr_h;
+	struct datax_vrt_rx *vrt;
 	/* A single-chip tune (either chip) has executed: PHASE_COHERENT no
 	 * longer holds (P3a spec decision 7; Task 5 reads it). Under ctx->lock. */
 	bool single_chip_tuned;

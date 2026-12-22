@@ -39,6 +39,12 @@ struct datax_stream_src_ops {
 	 * (fewer than block_bytes when the DMA ended the block early: a gate
 	 * closed, AXIS tlast). NULL, or a negative errno: the whole block. */
 	long  (*bytes_used)(void *h, unsigned int i);
+	/* RX: the Tick hardware time of the first sample of block i, which it
+	 * has just dequeued, for a source that stamps every block itself (the
+	 * VRT source: the framer's packet stamps). 0, or a negative errno when
+	 * block i carries no usable stamp. NULL: the stream times blocks from
+	 * its own timed-start anchor (stream.c rx_block_time). */
+	int   (*block_time)(void *h, unsigned int i, unsigned long long *hw_ticks);
 };
 
 /* The libiio implementation; bound with h = the struct datax_stream. */

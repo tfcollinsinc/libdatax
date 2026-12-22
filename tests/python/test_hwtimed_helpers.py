@@ -62,6 +62,10 @@ def test_normalize_pps():
     ("stock", ["fastlock"], True),
     ("hopcap-sfp", ["fastlock"], True),
     ("timed-dma", ["fastlock"], True),
+    ("adrv9361", ["vrt"], False),
+    ("stock", ["vrt"], True),
+    ("hopcap-sfp", ["vrt"], True),
+    ("timed-dma", ["vrt"], True),
 ])
 def test_image_skip_reason(image, marks, skipped):
     assert (ht.image_skip_reason(image, marks) is not None) == skipped
